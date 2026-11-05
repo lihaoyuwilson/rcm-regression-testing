@@ -140,11 +140,19 @@ def main():
         predicted = np.argmax(logits, axis=-1)
         old_mask = labels < old_count
         new_mask = ~old_mask
-        return {
-            "accuracy": float(np.mean(predicted == labels)),
-            "old_accuracy": float(np.mean(predicted[old_mask] == labels[old_mask])),
-            "new_accuracy": float(np.mean(predicted[new_mask] == labels[new_mask])),
-        }
+        # predict() is also called on old-only and new-only test sets.
+        # Return absent group metrics as None rather than NaN warnings.
+        old_acc = float(np.mean(predicted[old_mask] == labels[old_mask])) if np.any(old_mask) else None
+        new_acc = float(np.mean(predicted[new_mask] == labels[new_mask])) if np.any(new_mask) else None
+        result = {"accuracy": float(np.mean(predicted == labels))}
+        if old_acc is not None:
+            result["old_accuracy"] = old_acc
+        if new_acc is not None:
+            result["new_accuracy"] = new_acc
+        if old_acc is not None and new_acc is not None:
+            # Equal weight for old/new groups despite class imbalance.
+            result["balanced_accuracy"] = (old_acc + new_acc) / 2
+        return result
 
     train_args = TrainingArguments(
         output_dir=str(args.output_dir / "trainer"),
@@ -153,8 +161,8 @@ def main():
         per_device_eval_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         learning_rate=args.learning_rate, weight_decay=0.01,
-        eval_strategy="epoch", save_strategy="epoch", save_total_limit=2,
-        load_best_model_at_end=True, metric_for_best_model="eval_accuracy",
+        eval_strategy="epoch", save_strategy="epoch", save_total_limit=3,
+        load_best_model_at_end=True, metric_for_best_model="eval_balanced_accuracy",
         greater_is_better=True, logging_steps=20, report_to="none",
         use_cpu=(device_name == "cpu"), fp16=False, bf16=False,
         dataloader_num_workers=0, seed=seed, data_seed=seed,
