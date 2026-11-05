@@ -25,7 +25,7 @@ from scripts.train_old_cwe import CVEDataset, take_stratified_subset
 
 def evaluate_predictions(trainer, rows, tokenizer, batch_size, max_length):
     from transformers import DataCollatorWithPadding
-    data = CVEDataset(rows, tokenizer, max_length)
+    data = CVEDataset([{"text": r["description"], "labels": int(r["label"]), "id": r["cve_id"]} for r in rows], tokenizer, max_length)
     result = trainer.predict(data)
     predictions = np.argmax(result.predictions, axis=-1).astype(int)
     labels = np.asarray([r["label"] for r in rows], dtype=int)
@@ -85,8 +85,11 @@ def main():
         new_train = take_stratified_subset(
             [{"text": r["description"], "labels": r["label"], "id": r["cve_id"], **r}
              for r in new_train], args.max_new_samples, args.seed)
-    train_rows = replay + new_train
-    val_rows = old_val + new_val
+    # CVEDataset expects a normalized text/labels schema for all runs.
+    def to_dataset_row(r):
+        return {"text": r["description"], "labels": int(r["label"]), "id": r["cve_id"]}
+    train_rows = [to_dataset_row(r) for r in replay + new_train]
+    val_rows = [to_dataset_row(r) for r in old_val + new_val]
     seed = args.seed
     set_seed(seed)
     device_name = ("mps" if torch.backends.mps.is_available()
