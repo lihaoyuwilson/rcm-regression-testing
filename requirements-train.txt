@@ -1,4 +1,0 @@
--r requirements-dev.txt
-torch>=2.3
-transformers>=4.47,<5
-accelerate>=1.0
