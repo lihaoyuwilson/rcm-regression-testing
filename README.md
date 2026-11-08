@@ -1,95 +1,107 @@
-# Relative Centroid Margin (RCM) for Regression-Test Prioritization
+# Relative Centroid Margin (RCM)
 
-Research prototype: **predict regression risk before a class-incremental model update**, using frozen old-model embeddings and incoming-class training data.
+**Research prototype:** Predict which previously correct tests will regress after a class-incremental model update, using features from the *frozen original model*.
 
-**Main example:** CySecBERT CVE→CWE classification, expanding from **25 original** to **47 total** CWE labels (22 incoming) with 5% old-class replay.
-
-## What this repository does
-
-1. Obtain and prepare labeled CVE descriptions with disjoint train/validation/test rows.
-2. Fine-tune the original 25-class classifier.
-3. **Before any model update:** freeze the original encoder; compute old/incoming training centroids and old-test risk scores.
-4. Update the classifier from 25→47 classes, using incoming training examples and randomly selected old-class replay examples.
-5. Compare pre-update test priorities with **observed negative flips** (samples correct before but incorrect after updating).
-6. Optionally analyze testing budgets, class ablations, predicted destinations, and score mechanisms.
-
-### The core method
-
-For an old-class example `x`, with frozen original-model representation `z(x)`, its true old-class centroid `c_old(y)`, and incoming centroids `c_new(j)`:
+**Reference experiment:** CySecBERT, 25 original CWE classes → 47 total classes (22 incoming), 5% old-data replay. The proposed score is:
 
 ```text
-A(x)   = max_j cosine(z(x), c_new(j))
-B(x)   =       cosine(z(x), c_old(y))
-RCM(x) = A(x) - B(x)
+A(x)   = max cosine(old_encoder(x), incoming_training_centroid)
+B(x)   = cosine(old_encoder(x), own_old_training_centroid)
+RCM(x) = A(x) - B(x)                 # larger = higher predicted regression risk
 ```
 
-Higher RCM indicates **higher predicted post-update regression risk**. All centroids use **training** samples only. The updated model's predictions are outcomes for evaluation, **not** inputs to RCM.
+Both sets of centroids come from **training data**, never the test set. The baseline uses the true old-class label for B(x) because the study concerns labeled regression tests. The updated model and observed negative flips are **not** used to compute the risk scores.
 
-## Quick start — from raw data to RQ1 ranking
+## Quick start
 
-Python 3.11 is a practical baseline; Apple Silicon MPS and CUDA are supported where available. Use a virtual environment:
+Python 3.11 recommended. Use your normal MPS, CUDA, or CPU environment.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-train.txt
+python -m pip install -r requirements.txt
 python -m pytest -q
-
-# Public NVD JSON feeds; network access and sufficient disk space required
-python -m scripts.download_nvd --years 2022 2023 2024 2025
-python -m scripts.prepare_cve --input data/raw/cve.csv --output data/processed/cve_25_22
-
-# Original classifier
-python -m scripts.train_old_cwe --output-dir outputs/old_cwe_seed42 --seed 42
-
-# Must be executed BEFORE updating (or run separately using the frozen old checkpoint)
-python -m scripts.score_preupdate --model-dir outputs/old_cwe_seed42/best_model --output-dir outputs/preupdate_seed42
-
-# Incremental update; no RCM-based replay selection
-python -m scripts.update_cwe --old-model-dir outputs/old_cwe_seed42/best_model --preupdate-csv outputs/preupdate_seed42/preupdate_scores.csv --output-dir outputs/update_seed42 --seed 42 --replay-fraction 0.05
-
-# RQ1
-python -m scripts.evaluate_rq1 --regressions outputs/update_seed42/old_test_regressions.csv --output-dir outputs/rq1_seed42
 ```
 
-**Important:** the full run trains transformer classifiers and extracts embeddings; it is not a quick unit test. Rebuilding public feeds at a later date may yield changed rows, labels, or counts. For an exact replication compare the generated manifest and environment against the original run.
-
-## Reproduce analyses from an existing regression CSV (no training)
-
-If you already have `outputs/update_seed42/old_test_regressions.csv` and `data/processed/cve_25_22/manifest.json`, skip model training:
+### Run the core experiment
 
 ```bash
-python -m scripts.analyze_regressions
-python -m scripts.experiment2_ablation
-python -m scripts.experiment4_mechanism
+# Download official NVD feeds (internet required) and prepare a random stratified split
+python -m scripts.prepare_data --stage download --years 2022 2023 2024 2025
+python -m scripts.prepare_data --stage prepare --input data/raw/cve.csv
+
+# Fine-tune the original 25-class classifier
+python -m scripts.train --stage old --output-dir outputs/old_cwe_seed42 --seed 42
+
+# Pre-update scores with FROZEN old encoder
+python -m scripts.evaluate --stage preupdate \
+  --model-dir outputs/old_cwe_seed42/best_model \
+  --output-dir outputs/preupdate_seed42
+
+# Fine-tune 25→47 with random replay (RCM is NOT used to select replay)
+python -m scripts.train --stage update \
+  --old-model-dir outputs/old_cwe_seed42/best_model \
+  --preupdate-csv outputs/preupdate_seed42/preupdate_scores.csv \
+  --output-dir outputs/update_seed42 \
+  --seed 42 --replay-fraction 0.05
+
+# Compare risk rankings against actual negative flips
+python -m scripts.evaluate --stage ranking \
+  --regressions outputs/update_seed42/old_test_regressions.csv \
+  --output-dir outputs/rq1_seed42
 ```
 
-**Experiment 3** (`scripts.experiment3_diagnosis`) also requires the frozen original model and prepared training/test CSVs to recompute embeddings for Top-3 destinations; it does **not** retrain.
+Training and frozen embedding extraction are substantial workloads. For a short local integration check see [docs/experiments.md](docs/experiments.md).
 
-See [docs/REPRODUCE.md](docs/REPRODUCE.md) for input/output contracts and [docs/RESEARCH_MAP.md](docs/RESEARCH_MAP.md) for every experiment and which questions it answers.
+### Optional analyses (existing CSV; generally no model training)
 
-## Current pilot findings (one update, seed 42)
+```bash
+python -m scripts.analyze --experiment budget
+python -m scripts.analyze --experiment ablation
+python -m scripts.analyze --experiment mechanism
+# Diagnosis additionally loads the frozen original checkpoint to compute Top-3
+python -m scripts.analyze --experiment diagnosis
+```
 
-- 10,321 originally correct old-class test cases; **818 negative flips**, of which 743 landed in incoming classes.
-- RCM vs old-model softmax-margin risk: **Recall@5% 48.41% vs 36.92%**, but **AUROC 0.882 vs 0.927**.
-- RCM's predicted incoming destination agrees **Top-1 50.47% / Top-3 76.99%** among the 743 flips into incoming classes.
-- Mechanism diagnostics indicate that old→incoming and old→old regressions exhibit different pre-update risk patterns.
+All stage-specific options can be appended to the same command (e.g., `--regressions`, `--manifest`, `--output-dir`, `--bootstrap`).
 
-These results are **exploratory, not generalization claims**. Evaluation uses a random stratified split and one model update; independence of near-duplicate CVE descriptions, temporal shift, multiple seeds, and different incoming classes require additional work.
+## Project layout
 
-## Repo map
+```text
+rcm/                  # Core library and reusable analysis functions
+  scoring.py          # RCM and negative flip definitions
+  data.py             # CVE preparation
+  nvd.py              # Public NVD extraction
+  update_data.py      # Replay and class mapping
+  evaluation.py       # Ranking metrics
+  analysis.py         # Optional budget/ablation/diagnostic/mechanism helpers
+  workflows/          # Internal stages, not the public command-line API
+scripts/
+  prepare_data.py     # --stage download|prepare
+  train.py            # --stage old|update
+  evaluate.py         # --stage preupdate|ranking
+  analyze.py          # --experiment budget|ablation|diagnosis|mechanism
+tests/
+  test_data.py
+  test_scoring.py
+  test_pipeline.py
+docs/experiments.md   # Reproduction contracts, detailed experiments and caveats
+```
 
-| Area | Purpose |
-| --- | --- |
-| `rcm/` | Reusable scoring, data preparation, evaluation and diagnostic functions |
-| `scripts/download_nvd.py`, `prepare_cve.py`, `train_old_cwe.py`, `score_preupdate.py`, `update_cwe.py`, `evaluate_rq1.py` | **Core reproducible pipeline** |
-| `scripts/analyze_regressions.py`, `experiment2_ablation.py`, `experiment3_diagnosis.py`, `experiment4_mechanism.py` | Optional / exploratory analyses, **not necessary** to reimplement RCM |
-| `tests/` | Unit tests for data, algorithm, metrics and analysis helpers |
-| `data/`, `outputs/` | Local inputs and generated artifacts; not a substitute for reproducible scripts |
-| `docs/` | Reproduction guide, experiment map, method specification |
+The internal `rcm/workflows/` modules keep distinct training/inference stages isolated; collaborators should use the four documented commands. This avoids massive files while providing one simple public interface.
 
-**For teammates implementing from scratch:** start with the short method specification in [docs/REPRODUCE.md](docs/REPRODUCE.md) and compare your scores on the same split/old checkpoint. Avoid copying all exploratory analyses as part of the independent implementation.
+## Pilot results (one update, seed 42)
 
-## Collaboration
+- **10,321** originally correct old-class tests, **818** negative flips.
+- RCM Recall@5% **48.41%** vs softmax-margin risk **36.92%**; RCM AP **0.635** vs **0.544**.
+- Softmax AUROC **0.927** vs RCM **0.882**; RCM is not consistently better at larger budgets.
+- **743/818** flips land in incoming classes; RCM predicted incoming destination Top-1 **50.47%**, Top-3 **76.99%** among those 743.
+- Follow-up sensitivity/diagnostic analyses identify CWE-class concentration and differing old→incoming versus old→old risk patterns.
 
-The primary source is the `feature/rcm-experiment-foundation` development branch. Please open an issue or PR for any different update method (e.g., full retraining from scratch versus incremental fine-tuning): these are *distinct experimental conditions* and must be evaluated on the same eligible test cohort for a fair comparison.
+**Research limitations:** one update/seed; random stratified (not temporal) CVE split; potential near duplicates and feed revisions; unequal training/inference costs not yet modeled. Do not use the observed seed-42 flips to tune an improved ranking and then claim an unbiased test on that same update.
+
+## Collaboration and independent reproduction
+
+See [docs/experiments.md](docs/experiments.md) for the **minimal algorithm contract**, inputs/outputs, and a full-retraining comparison design. A teammate reimplementing RCM does **not** need to reproduce our four optional analyses. Comparing incremental fine-tuning with all-class retraining is a **different model-update condition**, not a code-only reimplementation.
+
+Generated `data/`, `outputs/`, and model checkpoints should stay outside Git. A clean branch is also available without modifying the experiment foundation.
