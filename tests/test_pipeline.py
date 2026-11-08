@@ -107,7 +107,7 @@ import numpy as np
 from rcm.analysis import evaluate_subset, paired_bootstrap, prepare_ablation
 
 
-def test_ablation_records():
+def helper_ablation_records():
     return [
         {"cve_id": "a", "old_correct": "1", "true_label": "0",
          "negative_flip": "1", "rcm": ".9", "softmax_margin_risk": ".1"},
@@ -123,16 +123,16 @@ def test_ablation_records():
 
 
 def test_test_ablation_eligible_and_exclusion():
-    y, r, s = prepare_ablation(test_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
+    y, r, s = prepare_ablation(helper_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
     assert len(y) == 4
     assert y.tolist() == [True, False, True, False]
-    y2, r2, _ = prepare_ablation(test_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, ["CWE-770"])
+    y2, r2, _ = prepare_ablation(helper_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, ["CWE-770"])
     assert len(y2) == 2 and y2.sum() == 1
     assert r2.tolist() == [.8, .2]
 
 
 def test_test_ablation_both_methods_same_population():
-    y, r, s = prepare_ablation(test_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
+    y, r, s = prepare_ablation(helper_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
     result = evaluate_subset(y, r, s)
     assert result["rcm"]["auroc"] == 1.
     assert result["softmax"]["auroc"] == 0.
@@ -140,7 +140,7 @@ def test_test_ablation_both_methods_same_population():
 
 
 def test_test_ablation_paired_bootstrap_reproducible():
-    y, r, s = prepare_ablation(test_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
+    y, r, s = prepare_ablation(helper_ablation_records(), {"CWE-770": 0, "CWE-787": 1}, [])
     a = paired_bootstrap(y, r, s, replicates=25, seed=5)
     b = paired_bootstrap(y, r, s, replicates=25, seed=5)
     assert a == b
@@ -149,7 +149,7 @@ def test_test_ablation_paired_bootstrap_reproducible():
 
 def test_test_ablation_unknown_exclusion():
     with pytest.raises(ValueError, match="Unknown CWE"):
-        prepare_ablation(test_ablation_records(), {"CWE-770": 0}, ["CWE-999"])
+        prepare_ablation(helper_ablation_records(), {"CWE-770": 0}, ["CWE-999"])
 
 
 # ===== Original test_diagnosis.py =====
@@ -203,7 +203,7 @@ from rcm.analysis import (
 )
 
 
-def test_mechanism_rows():
+def helper_mechanism_rows():
     # Three eligible old-test samples: incoming flip, old-to-old flip, unchanged;
     # plus one originally incorrect test example excluded from evaluation.
     data = [
@@ -225,7 +225,7 @@ def test_mechanism_rows():
 
 
 def test_test_mechanism_filter_and_decomposition():
-    r = parse_eligible(test_mechanism_rows(), 2)
+    r = parse_eligible(helper_mechanism_rows(), 2)
     assert len(r) == 3
     s = score_arrays(r)
     assert np.allclose(s["RCM"], s["Incoming A"] + s["Own distance -B"])
@@ -233,7 +233,7 @@ def test_test_mechanism_filter_and_decomposition():
 
 
 def test_test_mechanism_flip_types_and_global_budget():
-    r = parse_eligible(test_mechanism_rows(), 2)
+    r = parse_eligible(helper_mechanism_rows(), 2)
     s = score_arrays(r)
     kinds = flip_masks(r, 2)
     assert [int(kinds[k].sum()) for k in ("all_flips", "old_to_incoming", "old_to_old")] == [2, 1, 1]
@@ -245,7 +245,7 @@ def test_test_mechanism_flip_types_and_global_budget():
 
 
 def test_test_mechanism_subtype_metrics_no_cross_contamination():
-    r = parse_eligible(test_mechanism_rows(), 2)
+    r = parse_eligible(helper_mechanism_rows(), 2)
     result = metrics_by_type(flip_masks(r, 2), score_arrays(r))
     assert result["old_to_incoming"]["positives"] == 1
     assert result["old_to_incoming"]["unchanged"] == 1
@@ -253,7 +253,7 @@ def test_test_mechanism_subtype_metrics_no_cross_contamination():
 
 
 def test_test_mechanism_missed_samples():
-    r = parse_eligible(test_mechanism_rows(), 2)
+    r = parse_eligible(helper_mechanism_rows(), 2)
     s = score_arrays(r)
     masks = flip_masks(r, 2)
     missing = missed_examples(r, masks, s)
@@ -262,7 +262,7 @@ def test_test_mechanism_missed_samples():
 
 
 def test_test_mechanism_invalid_old_correctness():
-    bad = test_mechanism_rows()
+    bad = helper_mechanism_rows()
     bad[0]["old_correct"] = "0"
     with pytest.raises(ValueError, match="old correctness"):
         parse_eligible(bad, 2)
