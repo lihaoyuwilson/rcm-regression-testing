@@ -10,7 +10,7 @@ import pytest
 from rcm.data import prepare_cve_splits
 
 
-def test_data_write_source(path: Path, classes=4, n=12):
+def helper_data_write_source(path: Path, classes=4, n=12):
     with path.open("w", encoding="utf8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["cve_id", "description", "cwe_id"])
@@ -21,7 +21,7 @@ def test_data_write_source(path: Path, classes=4, n=12):
 
 def test_test_data_deterministic_and_disjoint(tmp_path):
     source = tmp_path / "source.csv"
-    test_data_write_source(source)
+    helper_data_write_source(source)
     a = prepare_cve_splits(source, tmp_path / "a", old_count=2, new_count=2, seed=7)
     b = prepare_cve_splits(source, tmp_path / "b", old_count=2, new_count=2, seed=7)
     assert a["split_counts"] == b["split_counts"]
@@ -37,7 +37,7 @@ def test_test_data_deterministic_and_disjoint(tmp_path):
 
 def test_test_data_insufficient_classes(tmp_path):
     source = tmp_path / "source.csv"
-    test_data_write_source(source, classes=2)
+    helper_data_write_source(source, classes=2)
     with pytest.raises(ValueError, match="eligible CWEs"):
         prepare_cve_splits(source, tmp_path / "out", old_count=2, new_count=1)
 
@@ -57,7 +57,7 @@ import json
 from rcm.nvd import convert_feeds, extract_single_cwe
 
 
-def test_nvd_case(weaknesses=None, lang="en"):
+def helper_nvd_case(weaknesses=None, lang="en"):
     return {"cve": {
         "id": "CVE-2024-12345", "vulnStatus": "Analyzed",
         "descriptions": [{"lang": lang, "value": "Example vulnerability"}],
@@ -68,23 +68,23 @@ def test_nvd_case(weaknesses=None, lang="en"):
 
 
 def test_test_nvd_extract_single_cwe():
-    assert extract_single_cwe(test_nvd_case())["cwe_id"] == "CWE-79"
-    assert extract_single_cwe(test_nvd_case(lang="fr")) is None
+    assert extract_single_cwe(helper_nvd_case())["cwe_id"] == "CWE-79"
+    assert extract_single_cwe(helper_nvd_case(lang="fr")) is None
 
 
 def test_test_nvd_multiple_distinct_cwes_rejected():
     w = [{"description": [{"lang": "en", "value": "CWE-79"}, {"lang": "en", "value": "CWE-89"}]}]
-    assert extract_single_cwe(test_nvd_case(w)) is None
+    assert extract_single_cwe(helper_nvd_case(w)) is None
 
 
 def test_test_nvd_unknown_weakness_rejected():
-    assert extract_single_cwe(test_nvd_case([{"description": [{"lang": "en", "value": "NVD-CWE-noinfo"}]}])) is None
+    assert extract_single_cwe(helper_nvd_case([{"description": [{"lang": "en", "value": "NVD-CWE-noinfo"}]}])) is None
 
 
 def test_test_nvd_feed_conversion(tmp_path):
     feed = tmp_path / "nvd.json.gz"
     with gzip.open(feed, "wt", encoding="utf8") as f:
-        json.dump({"vulnerabilities": [test_nvd_case(), test_nvd_case()]}, f)
+        json.dump({"vulnerabilities": [helper_nvd_case(), helper_nvd_case()]}, f)
     output = tmp_path / "cve.csv"
     report = convert_feeds([feed], output)
     assert report["accepted"] == 1
