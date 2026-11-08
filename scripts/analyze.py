@@ -1,0 +1,35 @@
+"""Run optional, independent analyses of saved regression outcomes.
+
+Examples:
+  python -m scripts.analyze --experiment budget
+  python -m scripts.analyze --experiment ablation
+  python -m scripts.analyze --experiment diagnosis
+  python -m scripts.analyze --experiment mechanism
+"""
+from __future__ import annotations
+import argparse
+import sys
+
+EXPERIMENTS = {
+    "budget": "rcm.workflows.analyze_regressions",
+    "ablation": "rcm.workflows.experiment2_ablation",
+    "diagnosis": "rcm.workflows.experiment3_diagnosis",
+    "mechanism": "rcm.workflows.experiment4_mechanism",
+}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--experiment", required=True, choices=EXPERIMENTS)
+    args, remaining = p.parse_known_args()
+    from importlib import import_module
+    previous = sys.argv
+    try:
+        sys.argv = [previous[0], *remaining]
+        import_module(EXPERIMENTS[args.experiment]).main()
+    finally:
+        sys.argv = previous
+
+
+if __name__ == "__main__":
+    main()
