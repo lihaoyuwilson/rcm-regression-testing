@@ -23,6 +23,45 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
+### Controlled suites and Colab
+
+The experiment suite compares `replay_continuation`, `full_data_continuation`,
+and `fresh_training` from the original pretrained CySecBERT. It also sweeps
+3/5/8 incoming classes against the 22-class reference, with fixed V0/data/replay
+and update seeds 43/44/45. `all` runs **18 unique V1 conditions** sequentially;
+`training_comparison` runs 9; `class_sweep` adds 9 and reuses 3 reference runs;
+`full_factorial` runs 36. Existing stage commands below are unchanged.
+
+[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/controlled-experiment-suite/notebooks/run_experiments_colab.ipynb)
+· [Notebook](notebooks/run_experiments_colab.ipynb)
+· [Configuration, controls, outputs and recovery](docs/experiments.md#controlled-experiment-suite)
+
+In Colab select a GPU, edit the settings cell, authorize Drive, then **Runtime →
+Run all**. Smoke mode is the default. Set `SMOKE = False` and `PROFILE = "all"`
+for the full suite. For this private repository, give Colab GitHub access and add
+a read-only `GITHUB_TOKEN` in Colab Secrets for cloning; public forks need none.
+The settings include the repository ref, persistent outputs, optional prepared
+data/V0, all seeds/counts, and per-strategy training schedules.
+
+```bash
+python -m pip install -r requirements-colab.txt
+python -m pytest -q
+# Offline CPU integration: tiny BERT, preparation, V0, all strategies, scores/reports.
+python -m scripts.run_experiments --config configs/experiment_smoke.json --profile smoke --resume
+# Review conditions, then launch the scientific suite on your GPU.
+python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --plan-only
+python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --resume
+```
+
+Results are under `outputs/experiment_suite/summary/`, with individual seed
+results, aggregate CSV/JSON tables and four plots. Each condition retains its
+active CWE mappings, incoming/replay IDs, training/validation history, selected
+checkpoint, per-example predictions and metrics. Matching completed conditions
+are verified and skipped; interrupted V0/V1 runs resume their own saved training
+state. See the documentation before changing settings or running the optional
+fixed incoming-training-volume control. Recall@5% is predefined as primary;
+zero-regression runs remain present with explicit null metrics.
+
 ### Run the core experiment
 
 ```bash
