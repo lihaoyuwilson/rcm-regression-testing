@@ -230,3 +230,12 @@ cache recreation and model/training imports fail during the artifact-only demo.
 Actual Drive cohorts, source provenance, published recall numbers, cache
 availability, rendering at full data size, and empirical scientific conclusions
 must still be verified against the user's private experiment artifacts.
+
+The standard `requirements.txt` includes `requirements-analysis.txt`, so the
+existing `requirements-colab.txt` installation used by CI also installs pandas,
+scikit-learn, Plotly and nbformat. Automatic CI runs the artifact-only tests
+(the six existing model/training/suite integration cases are deselected),
+checks the diagnostics CLI, and runs the synthetic saved-artifact demonstration.
+The previous training and suite-runner checks remain available only through
+**Actions → Unit tests → Run workflow → run_training_checks**; leave this option
+off for artifact-only validation.
