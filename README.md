@@ -23,6 +23,29 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
+### Inspect saved RCM advantage results (CPU; no training)
+
+[Open the separate analysis notebook in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/inspect-rcm-advantage/notebooks/inspect_rcm_advantage_colab.ipynb)
+· [Notebook](notebooks/inspect_rcm_advantage_colab.ipynb)
+· [Analysis instructions and artifact contracts](docs/inspect_rcm_advantage.md)
+
+Mount Drive, authorize private GitHub access, then **Runtime → Run all**. Defaults
+read `rcm-all-bf16-b32-v1` and compare 22 incoming classes across strategies and
+seeds 43/44/45. Three interactive figures investigate frozen risk ranks,
+regression subtype detection/mixture, and shared pre-update V0 embedding geometry.
+The original experiment notebook is unchanged. No experiment suite, model
+training, model inference, or cache regeneration is invoked.
+
+```bash
+python -m pip install -r requirements-analysis.txt
+python -m scripts.visualize_regressions \
+  --experiment-root /content/drive/MyDrive/rcm-experiments/rcm-all-bf16-b32-v1
+```
+
+Only `<experiment-root>/diagnostics/rcm_advantage_c22` receives outputs. See the
+analysis documentation for run ambiguity overrides, validation, missing cache
+behavior, saved tables/figures, and a synthetic artifact-only demonstration.
+
 ### Controlled suites and Colab
 
 The experiment suite compares `replay_continuation`, `full_data_continuation`,
