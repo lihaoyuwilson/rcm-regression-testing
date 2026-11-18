@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated experiment data, checkpoints, caches, and reports
+data/
+outputs/
+.cache/
+work/

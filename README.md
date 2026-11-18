@@ -23,6 +23,79 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
+### Inspect saved RCM advantage results (CPU; no training)
+
+[Open the separate analysis notebook in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/inspect-rcm-advantage/notebooks/inspect_rcm_advantage_colab.ipynb)
+· [Notebook](notebooks/inspect_rcm_advantage_colab.ipynb)
+· [Analysis instructions and artifact contracts](docs/inspect_rcm_advantage.md)
+
+Mount Drive, authorize private GitHub access, then **Runtime → Run all**. Defaults
+read `rcm-all-bf16-b32-v1` and compare 22 incoming classes across strategies and
+seeds 43/44/45. Three interactive figures investigate frozen risk ranks,
+regression subtype detection/mixture, and shared pre-update V0 embedding geometry.
+The original experiment notebook is unchanged. No experiment suite, model
+training, model inference, or cache regeneration is invoked.
+
+```bash
+python -m pip install -r requirements-analysis.txt
+python -m scripts.visualize_regressions \
+  --experiment-root /content/drive/MyDrive/rcm-experiments/rcm-all-bf16-b32-v1
+```
+
+Only `<experiment-root>/diagnostics/rcm_advantage_c22` receives outputs. See the
+analysis documentation for run ambiguity overrides, validation, missing cache
+behavior, saved tables/figures, and a synthetic artifact-only demonstration.
+
+### Compare frozen RCM variants (CPU)
+
+[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/compare-rcm-variants/notebooks/compare_rcm_variants_colab.ipynb)
+· [Notebook](notebooks/compare_rcm_variants_colab.ipynb)
+· [Execution and artifact documentation](docs/compare_rcm_variants.md)
+
+Compare original RCM, expanded RCM, Softmax, fixed-budget combinations, and
+three ablations using the nine saved 22-class updates. The analysis uses the
+existing frozen V0 caches and outcomes and writes to `diagnostics/rcm_variants_c22`.
+Recall at the named 5% budget is the primary measure.
+
+### Controlled suites and Colab
+
+The experiment suite compares `replay_continuation`, `full_data_continuation`,
+and `fresh_training` from the original pretrained CySecBERT. It also sweeps
+3/5/8 incoming classes against the 22-class reference, with fixed V0/data/replay
+and update seeds 43/44/45. `all` runs **18 unique V1 conditions** sequentially;
+`training_comparison` runs 9; `class_sweep` adds 9 and reuses 3 reference runs;
+`full_factorial` runs 36. Existing stage commands below are unchanged.
+
+[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/controlled-experiment-suite/notebooks/run_experiments_colab.ipynb)
+· [Notebook](notebooks/run_experiments_colab.ipynb)
+· [Configuration, controls, outputs and recovery](docs/experiments.md#controlled-experiment-suite)
+
+In Colab select a GPU, edit the settings cell, authorize Drive, then **Runtime →
+Run all**. Smoke mode is the default. Set `SMOKE = False` and `PROFILE = "all"`
+for the full suite. For this private repository, give Colab GitHub access and add
+a read-only `GITHUB_TOKEN` in Colab Secrets for cloning; public forks need none.
+The settings include the repository ref, persistent outputs, optional prepared
+data/V0, all seeds/counts, and per-strategy training schedules.
+
+```bash
+python -m pip install -r requirements-colab.txt
+python -m pytest -q
+# Offline CPU integration: tiny BERT, preparation, V0, all strategies, scores/reports.
+python -m scripts.run_experiments --config configs/experiment_smoke.json --profile smoke --resume
+# Review conditions, then launch the scientific suite on your GPU.
+python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --plan-only
+python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --resume
+```
+
+Results are under `outputs/experiment_suite/summary/`, with individual seed
+results, aggregate CSV/JSON tables and four plots. Each condition retains its
+active CWE mappings, incoming/replay IDs, training/validation history, selected
+checkpoint, per-example predictions and metrics. Matching completed conditions
+are verified and skipped; interrupted V0/V1 runs resume their own saved training
+state. See the documentation before changing settings or running the optional
+fixed incoming-training-volume control. Recall@5% is predefined as primary;
+zero-regression runs remain present with explicit null metrics.
+
 ### Run the core experiment
 
 ```bash
