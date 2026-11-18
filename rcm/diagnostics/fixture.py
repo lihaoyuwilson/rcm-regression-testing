@@ -32,7 +32,8 @@ def create_saved_fixture(root, incoming_count=22, seeds=(43, 44, 45)):
     labels = {"old_train": np.repeat(np.arange(3), 5),
               "incoming_train": np.repeat([original[c] for c in incoming] + [9999], 3),
               "old_test": np.arange(41) % 3}
-    v0_id = dict(sha256=digest("synthetic V0"), files={"fixture-only.txt": digest("no model")})
+    checkpoint_files = {"fixture-only.txt": digest("no model")}
+    v0_id = dict(sha256=digest(checkpoint_files), files=checkpoint_files)
     context = dict(checkpoint=v0_id, tokenizer=digest("synthetic tokenizer"), tokenizer_settings={"use_fast": True}, max_length=256, scoring=SCORING)
     frozen, identities = {}, {}
     def cache(key, arrays):

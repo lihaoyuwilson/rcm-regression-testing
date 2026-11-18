@@ -46,6 +46,17 @@ Only `<experiment-root>/diagnostics/rcm_advantage_c22` receives outputs. See the
 analysis documentation for run ambiguity overrides, validation, missing cache
 behavior, saved tables/figures, and a synthetic artifact-only demonstration.
 
+### Compare frozen RCM variants (CPU)
+
+[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/compare-rcm-variants/notebooks/compare_rcm_variants_colab.ipynb)
+· [Notebook](notebooks/compare_rcm_variants_colab.ipynb)
+· [Execution and artifact documentation](docs/compare_rcm_variants.md)
+
+Compare original RCM, expanded RCM, Softmax, fixed-budget combinations, and
+three ablations using the nine saved 22-class updates. The analysis uses the
+existing frozen V0 caches and outcomes and writes to `diagnostics/rcm_variants_c22`.
+Recall at the named 5% budget is the primary measure.
+
 ### Controlled suites and Colab
 
 The experiment suite compares `replay_continuation`, `full_data_continuation`,

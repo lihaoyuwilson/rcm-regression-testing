@@ -64,11 +64,13 @@ def validate_manifest(m, incoming_count):
     require(len(ids) == len(set(ids)) and bool(ids), "Duplicate/empty incoming training selection")
 
 
-def discover_runs(root, seeds=(43, 44, 45), incoming_count=22, overrides=None, allow_integration=False):
+def discover_runs(root, seeds=(43, 44, 45), incoming_count=22, overrides=None, allow_integration=False, *,
+                  on_discovery=None):
     """Discover by identity.json, never glob-first selection or filename hashes.
 
     Overrides map 'strategy:seed' to a run basename. Missing runs are returned in
     the discovery table; ambiguous/incompatible candidates require intervention.
+    An optional callback receives the table before run validation.
     """
     root = Path(root).resolve()
     cfg = read_json(root / "resolved_config.json")
@@ -112,7 +114,10 @@ def discover_runs(root, seeds=(43, 44, 45), incoming_count=22, overrides=None, a
                     table.append(dict(strategy=strategy, seed=seed, incoming_count=incoming_count,
                                       status="missing", score_identity=None,
                                       directory=str(root / "runs" / name)))
-    print("Discovered runs:\n" + pd.DataFrame(table).to_string(index=False), flush=True)
+    discovery = pd.DataFrame(table)
+    print("Discovered runs:\n" + discovery.to_string(index=False), flush=True)
+    if on_discovery is not None:
+        on_discovery(discovery)
     for strategy, seed in [(s, seed) for s in STRATEGIES for seed in seeds]:
         choices = candidates[(strategy, seed)]
         override = overrides.get(f"{strategy}:{seed}")
@@ -138,7 +143,7 @@ def discover_runs(root, seeds=(43, 44, 45), incoming_count=22, overrides=None, a
         require(identity["config"]["context"]["active_mapping"] == manifest, "Manifest differs from run provenance")
         require(metrics["score_identity"] == identity["config"]["context"]["score_identity"], "Score provenance mismatch")
         runs.append(Run(directory, identity, manifest, metrics))
-    return runs, pd.DataFrame(table)
+    return runs, discovery
 
 
 def read_examples(run):
