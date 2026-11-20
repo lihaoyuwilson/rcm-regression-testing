@@ -131,35 +131,52 @@ def discover_runs(root, seeds=(43, 44, 45), incoming_count=22, overrides=None, a
         paths = [directory / p for p in ("metrics.json", "active_manifest.json", "old_test_regressions.csv", "complete.json")]
         if not all(p.is_file() for p in paths):
             continue
-        metrics, manifest, marker = (read_json(directory / p) for p in
-                                     ("metrics.json", "active_manifest.json", "complete.json"))
-        require(allow_integration or not (identity["config"].get("integration_check_only") or
-                metrics.get("integration_check_only")), f"Integration-check run rejected: {directory}")
-        require(marker["identity"] == identity["identity"], f"Completion identity mismatch: {directory}")
-        for name in ("metrics.json", "active_manifest.json", "old_test_regressions.csv"):
-            require(marker.get("artifacts", {}).get(name) == file_hash(directory / name),
-                    f"Completion checksum mismatch: {directory / name}")
-        validate_manifest(manifest, incoming_count)
-        require(identity["config"]["context"]["active_mapping"] == manifest, "Manifest differs from run provenance")
-        require(metrics["score_identity"] == identity["config"]["context"]["score_identity"], "Score provenance mismatch")
-        runs.append(Run(directory, identity, manifest, metrics))
+        runs.append(load_run(directory, identity, incoming_count, allow_integration))
     return runs, discovery
 
 
-def read_examples(run):
-    df = pd.read_csv(run.directory / "old_test_regressions.csv", dtype={"cve_id": str, "cwe_id": str})
-    require(set(REQUIRED) <= set(df), f"Missing columns: {set(REQUIRED) - set(df)}")
+def load_run(directory, identity, incoming_count, allow_integration=False):
+    """Verify the consumed files against the suite completion marker."""
+    metrics, manifest, marker = (read_json(directory / p) for p in
+                                 ("metrics.json", "active_manifest.json", "complete.json"))
+    require(allow_integration or not (identity["config"].get("integration_check_only") or
+            metrics.get("integration_check_only")), f"Integration-check run rejected: {directory}")
+    require(marker["identity"] == identity["identity"], f"Completion identity mismatch: {directory}")
+    for name in ("metrics.json", "active_manifest.json", "old_test_regressions.csv"):
+        require(marker.get("artifacts", {}).get(name) == file_hash(directory / name),
+                f"Completion checksum mismatch: {directory / name}")
+    validate_manifest(manifest, incoming_count)
+    require(identity["config"]["context"]["active_mapping"] == manifest, "Manifest differs from run provenance")
+    require(metrics["score_identity"] == identity["config"]["context"]["score_identity"], "Score provenance mismatch")
+    return Run(directory, identity, manifest, metrics)
+
+
+OUTCOME_COLUMNS = ("updated_prediction", "updated_prediction_cwe", "negative_flip")
+FROZEN_COLUMNS = tuple(c for c in REQUIRED if c not in OUTCOME_COLUMNS)
+
+
+FROZEN_INTEGERS = ("true_label", "original_label", "old_prediction", "old_correct", "eligible")
+OUTCOME_INTEGERS = ("updated_prediction", "negative_flip")
+
+
+def _example_csv(run, columns, integer_columns, *, include_extra=False):
+    df = pd.read_csv(run.directory / "old_test_regressions.csv", dtype={"cve_id": str, "cwe_id": str},
+                     usecols=None if include_extra else lambda name: name in columns)
+    require(set(columns) <= set(df), f"Missing columns: {set(columns) - set(df)}")
     require(df.cve_id.notna().all() and df.cve_id.str.len().gt(0).all() and df.cve_id.is_unique,
             "Unique nonempty sample IDs required")
-    for name in ("true_label", "original_label", "old_prediction", "updated_prediction", "old_correct", "eligible", "negative_flip"):
+    for name in integer_columns:
         values = pd.to_numeric(df[name], errors="raise")
         require(np.isfinite(values).all() and np.equal(values, np.floor(values)).all(), f"Invalid integer {name}")
         df[name] = values.astype(int)
+    return df.sort_values("cve_id").set_index("cve_id", drop=False)
+
+
+def _validate_frozen_examples(run, df):
     require(np.isfinite(df[list(SCORE_COLUMNS)].to_numpy(dtype=float)).all(), "Nonfinite scores")
     mapping = run.manifest["cwe_to_active_id"]
     old, new = set(run.manifest["old_cwes"]), set(run.manifest["incoming_cwes"])
-    for label, cwe in (("true_label", "cwe_id"), ("old_prediction", "old_prediction_cwe"),
-                       ("updated_prediction", "updated_prediction_cwe")):
+    for label, cwe in (("true_label", "cwe_id"), ("old_prediction", "old_prediction_cwe")):
         require(df[cwe].isin(mapping).all() and (df[cwe].map(mapping) == df[label]).all(), f"Invalid {cwe} mapping")
     require(df.cwe_id.isin(old).all() and df.old_prediction_cwe.isin(old).all(), "Old cohort contains incoming CWE")
     require(df.predicted_culprit_cwe.isin(new).all(), "Culprit outside incoming CWE set")
@@ -167,14 +184,35 @@ def read_examples(run):
     require((df.original_label == original).all(), "Original labels differ from mapping")
     eligible = df.old_prediction == df.true_label
     require((df.eligible == eligible.astype(int)).all() and (df.old_correct == df.eligible).all(), "Eligibility inconsistent with V0 predictions")
+    require(np.allclose(df.rcm, df.incoming_similarity - df.own_similarity, rtol=1e-7, atol=1e-7), "RCM formula mismatch")
+
+
+def read_frozen_examples(run):
+    frame = _example_csv(run, FROZEN_COLUMNS, FROZEN_INTEGERS)
+    _validate_frozen_examples(run, frame)
+    return frame.loc[:, list(FROZEN_COLUMNS)]
+
+
+def read_examples(run, frozen=None):
+    if frozen is None:
+        df = _example_csv(run, REQUIRED, (*FROZEN_INTEGERS, *OUTCOME_INTEGERS), include_extra=True)
+        _validate_frozen_examples(run, df)
+    else:
+        outcome = _example_csv(run, ("cve_id", *OUTCOME_COLUMNS), OUTCOME_INTEGERS)
+        require(outcome.index.equals(frozen.index), "V1 CVE IDs differ from the verified frozen cohort")
+        df = frozen.join(outcome.drop(columns="cve_id"))
+    mapping = run.manifest["cwe_to_active_id"]
+    old = set(run.manifest["old_cwes"])
+    require(df.updated_prediction_cwe.isin(mapping).all() and
+            (df.updated_prediction_cwe.map(mapping) == df.updated_prediction).all(),
+            "Invalid updated_prediction_cwe mapping")
+    eligible = df.eligible == 1
     flips = eligible & (df.updated_prediction != df.true_label)
     require((df.negative_flip == flips.astype(int)).all(), "Negative flip inconsistent with predictions")
-    require(np.allclose(df.rcm, df.incoming_similarity - df.own_similarity, rtol=1e-7, atol=1e-7), "RCM formula mismatch")
     df["category"] = np.where(~flips, "still_correct", np.where(df.updated_prediction_cwe.isin(old), "old_to_old", "old_to_incoming"))
     df.loc[~eligible, "category"] = "ineligible"
-    run.frame = df.sort_values("cve_id").set_index("cve_id", drop=False)
+    run.frame = df
     return run.frame
-
 
 def validate_cohort(runs, v0):
     require(bool(runs), "No complete comparable saved runs")
@@ -218,8 +256,8 @@ def aligned_cache(arrays, ids):
     return {k: v[take] for k, v in arrays.items()}
 
 
-def resolve_embeddings(root, run, v0):
-    scores, score_meta = load_cache(root, run.metrics["score_identity"], "subset_scores")
+def resolve_embeddings(root, run, v0, *, reader=load_cache):
+    scores, score_meta = reader(root, run.metrics["score_identity"], "subset_scores")
     key = score_meta["key"]
     require(key["scoring"] == SCORING, "Unsupported score-cache schema/geometry")
     require(key["mapping"] == run.manifest["cwe_to_active_id"] and key["incoming_train_ids"] == run.manifest["incoming_train_ids"], "Score cache selection differs")
@@ -229,11 +267,14 @@ def resolve_embeddings(root, run, v0):
     for saved, column in (("labels", "true_label"), ("old_predictions", "old_prediction"),
                           *((c, c) for c in SCORE_COLUMNS)):
         require(saved in scores and np.allclose(scores[saved], run.frame[column], rtol=1e-7, atol=1e-7), f"Score cache/CSV mismatch: {saved}")
+    for name in ("labels", "old_predictions", "predicted_culprit"):
+        require(name in scores and np.issubdtype(scores[name].dtype, np.integer),
+                f"Invalid integer score cache vector: {name}")
     inverse = run.manifest["active_id_to_cwe"]
     require([inverse[str(int(c))] for c in scores["predicted_culprit"]] == run.frame.predicted_culprit_cwe.tolist(), "Score culprit mismatch")
     frozen, metadata, dimensions = {}, {}, set()
     for name in ("old_train", "incoming_train", "old_test"):
-        a, m = load_cache(root, key["frozen"][name], name)
+        a, m = reader(root, key["frozen"][name], name)
         require(set(("embeddings", "predictions", "softmax", "ids", "labels")) <= set(a), f"Missing frozen arrays: {name}")
         require(a["embeddings"].ndim == 2 and np.all(np.linalg.norm(a["embeddings"], axis=1) > 0), f"Invalid embeddings: {name}")
         require(all(a[c].ndim == 1 for c in ("predictions", "softmax", "labels")), "Invalid frozen vector shapes")

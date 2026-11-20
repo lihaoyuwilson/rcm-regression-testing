@@ -132,7 +132,7 @@ def paired_tables(old_cwes, class_index, categories, selected, proposed, compara
     return overall, cwe, records
 
 
-def evaluate_run(run, cohorts, orders, budgets):
+def evaluate_run(run, cohorts, orders, budgets, *, comparisons=COMPARISONS, curve_summary=summarize_curve):
     """Use the same frozen rank arrays for each run, joining outcomes by CVE ID."""
     frame = run.frame.loc[cohorts.index]
     categories = frame.category.to_numpy(dtype=str)
@@ -154,7 +154,7 @@ def evaluate_run(run, cohorts, orders, budgets):
                 f"Full-budget totals differ for {method}")
         tables["discovery_curves"].append(curve.assign(**keys, method=method))
         tables["named_budgets"].append(curve.iloc[ks].assign(**keys, method=method, budget_pct=budgets))
-        tables["whole_curve"].append(pd.DataFrame([dict(**keys, method=method, **summarize_curve(curve))]))
+        tables["whole_curve"].append(pd.DataFrame([dict(**keys, method=method, **curve_summary(curve))]))
     tables["random_reference"].append(random_reference(curve).assign(**keys))
 
     for pct, k in zip(budgets, ks):
@@ -168,7 +168,7 @@ def evaluate_run(run, cohorts, orders, budgets):
             tables["per_cwe"].append(per_cwe_metrics(old_cwes, class_index, mask, outcomes, totals)
                                      .rename(columns={"tests_selected": "cwe_tests_selected"})
                                      .assign(**budget_keys, method=method))
-        for proposed, comparator in COMPARISONS:
+        for proposed, comparator in comparisons:
             pair_keys = dict(**budget_keys, proposed=proposed, comparator=comparator)
             overall, cwe, records = paired_tables(old_cwes, class_index, categories, selected,
                                                    proposed, comparator, example_fields)
