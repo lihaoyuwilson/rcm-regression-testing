@@ -1,10 +1,7 @@
 numpy>=2.0,<3
-torch>=2.6
+torch>=2.3
 transformers>=4.47,<5
 accelerate>=1.0
 scipy>=1.10
 matplotlib>=3.7
 pytest>=8,<10
-
-# The default test suite also exercises artifact-only diagnostics.
--r requirements-analysis.txt

@@ -1,4 +1,0 @@
-# Tested suite/Colab stack; retain the runtime CUDA-enabled PyTorch when compatible.
--r requirements.txt
-transformers==4.57.6
-accelerate==1.15.0
