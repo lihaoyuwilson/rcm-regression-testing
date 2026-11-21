@@ -52,7 +52,7 @@ def score_components(test_embeddings, labels, old_centroids, old_ids, incoming_c
                 expanded_max_source=np.where(a > c, "A", np.where(c > a, "C", "tie")))
 
 
-def build_frozen_scores(frozen, manifest, frame):
+def build_frozen_scores(frozen, manifest, frame, *, eligible_only=True):
     """Build means from raw training vectors and validate A, B and RCM2 against the saved scores."""
     active = manifest["cwe_to_active_id"]
     inverse = manifest["active_id_to_cwe"]
@@ -95,7 +95,9 @@ def build_frozen_scores(frozen, manifest, frame):
     for name, values in components.items():
         scores[name] = values
     scores["softmax"] = frame.softmax_margin_risk
-    return scores.loc[scores.eligible == 1].copy(), pd.DataFrame(centroid_rows), centers, unit_centers, errors
+    if eligible_only:
+        scores = scores.loc[scores.eligible == 1].copy()
+    return scores, pd.DataFrame(centroid_rows), centers, unit_centers, errors
 
 
 def alternating_order(rcm_order, softmax_order):
