@@ -7,6 +7,7 @@ Examples:
   python -m scripts.analyze --experiment mechanism
   python -m scripts.analyze --experiment seeds
   python -m scripts.analyze --experiment replay
+  python -m scripts.analyze --experiment incoming
 """
 from __future__ import annotations
 import argparse
@@ -19,6 +20,7 @@ EXPERIMENTS = {
     "mechanism": "rcm.workflows.experiment4_mechanism",
     "seeds": "rcm.workflows.compare_update_seeds",
     "replay": "rcm.workflows.compare_replay",
+    "incoming": "rcm.workflows.compare_incoming",
 }
 
 
