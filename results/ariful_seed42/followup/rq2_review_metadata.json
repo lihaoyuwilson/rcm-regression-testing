@@ -1,0 +1,14 @@
+{
+  "n": 30,
+  "first_reviewer": "AI-assisted draft, all 30 rows marked Reviewed; ratings and evidence unchanged from original AI draft",
+  "second_reviewer": "Submitted blinded workbook, all 30 rows marked Reviewed; independence and identity not independently verified",
+  "human_confirmation": "Both workbooks marked Reviewed; actual human review and independence are self-reported, not established by workbook contents",
+  "agreement": "Exact Y/N/U agreement on predicted culprit; disagreements retained, no automatic adjudication",
+  "limitations": [
+    "Single update; 10 cases per category; text-only diagnosis",
+    "First reviewer may have seen AI suggestions; disclose mode",
+    "Second reviewer must not see AI suggestions, case categories, scores or key before submitting",
+    "Reviewers judge support for the predicted incoming CWE even for old-to-old flips",
+    "This is not a causal validation or independent ground truth."
+  ]
+}
