@@ -3,12 +3,13 @@
 # Usage: bash scripts/reproduce.sh <stage> [<stage> ...]
 # Stages, in order (see docs/reproduce.md):
 #   check     CPU: unit tests and every offline synthetic demo (minutes)
-#   data      Download NVD 2022-2025, prepare the 25->22 split, record checksums
+#   data      Download NVD 2022-2025 once, prepare the one 25->22 split, freeze checksums
 #   core      GPU: V0, frozen pre-update scores, 25->47 update (seed 42), RQ1 ranking, optional analyses
 #   rq12      CPU: Ariful's RQ1 APFD + RQ2 taxonomy/culprit analysis on the core outputs
 #   rq3       GPU then CPU: Felix's seed, replay and incoming-class sweeps + comparisons
 #   suite     GPU: 18-condition controlled experiment suite (reuses data + V0 from above)
 #   robust    CPU: Sami's advantage diagnostics, RCM variants and final ranking robustness
+#   consistency  Verify every run used the same old-class test set
 #   collect   Copy small result tables/figures into results/reproduced/
 #   all       Every stage above in order
 set -euo pipefail
@@ -42,11 +43,49 @@ stage_check() {
 }
 
 stage_data() {
-  log "Download NVD feeds and prepare split"
-  $PY -m scripts.prepare_data --stage download --years 2022 2023 2024 2025
-  $PY -m scripts.prepare_data --stage prepare --input data/raw/cve.csv
+  # One frozen dataset for every stage. Never re-download once it exists:
+  # the live NVD feeds change, and a second download would give a different test set.
   mkdir -p $REPRO
-  ( sha256sum data/raw/cve.csv $DATA/*.csv $DATA/manifest.json ) | tee $REPRO/data_checksums.txt
+  if [[ -f $DATA/manifest.json ]]; then
+    log "Frozen dataset already present; not downloading again"
+  else
+    log "Download NVD feeds and prepare the one split used everywhere"
+    [[ -f data/raw/cve.csv ]] || $PY -m scripts.prepare_data --stage download --years 2022 2023 2024 2025
+    $PY -m scripts.prepare_data --stage prepare --input data/raw/cve.csv
+  fi
+  local sums; sums=$(sha256sum data/raw/cve.csv $DATA/*.csv $DATA/manifest.json)
+  if [[ -f $REPRO/data_checksums.txt ]]; then
+    diff <(echo "$sums") $REPRO/data_checksums.txt >/dev/null && echo "Dataset matches results/reproduced/data_checksums.txt" \
+      || { echo "Dataset differs from the recorded checksums. Restore the frozen copy before continuing." >&2; exit 1; }
+  else
+    echo "$sums" | tee $REPRO/data_checksums.txt
+  fi
+}
+
+stage_consistency() {
+  log "Check that every run used the same old-class test set"
+  $PY - "$OUT" "$SUITE" "$DATA" <<'PYEOF'
+import csv, glob, json, sys
+out, suite, data = sys.argv[1:]
+manifest = json.load(open(f"{data}/manifest.json"))
+old = set(manifest["old_cwes"])
+with open(f"{data}/test.csv", newline="", encoding="utf-8") as f:
+    expected = {r["cve_id"] for r in csv.DictReader(f) if r["cwe_id"] in old}
+files = sorted(set(glob.glob(f"{out}/update_seed*/old_test_regressions.csv")
+                   + glob.glob(f"{out}/incoming_*/update/old_test_regressions.csv")
+                   + glob.glob(f"{suite}/runs/*/old_test_regressions.csv")))
+if not files:
+    sys.exit("No run outputs found yet.")
+bad = 0
+for path in files:
+    with open(path, newline="", encoding="utf-8") as f:
+        ids = {r["cve_id"] for r in csv.DictReader(f)}
+    ok = ids == expected
+    bad += not ok
+    print(f"{'OK  ' if ok else 'DIFF'} {len(ids):>6} tests  {path}")
+print(f"{len(files) - bad}/{len(files)} runs use the {len(expected)}-test old-class cohort from {data}")
+sys.exit(1 if bad else 0)
+PYEOF
 }
 
 stage_core() {
@@ -127,8 +166,8 @@ stage_collect() {
   $PY -c "import json,platform,subprocess,sys;import torch,transformers;json.dump({'commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'python':sys.version.split()[0],'torch':torch.__version__,'transformers':transformers.__version__,'cuda':torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,'platform':platform.platform()},open('$REPRO/environment.json','w'),indent=2)"
 }
 
-[[ $# -ge 1 ]] || { sed -n '2,15p' "$0"; exit 1; }
+[[ $# -ge 1 ]] || { sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 1; }
 for s in "$@"; do
-  if [[ $s == all ]]; then for t in check data core rq12 rq3 suite robust collect; do stage_$t; done
+  if [[ $s == all ]]; then for t in check data core rq12 rq3 suite robust consistency collect; do stage_$t; done
   else declare -F stage_$s >/dev/null || { echo "Unknown stage $s" >&2; exit 1; }; stage_$s; fi
 done
