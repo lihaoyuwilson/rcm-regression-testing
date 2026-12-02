@@ -7,7 +7,7 @@ checkpoints, resplits data, or recreates caches. The original
 
 ## Colab: Run all
 
-[Open the analysis notebook in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/inspect-rcm-advantage/notebooks/inspect_rcm_advantage_colab.ipynb)
+[Open the analysis notebook in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/inspect_rcm_advantage_colab.ipynb)
 
 1. Open `notebooks/inspect_rcm_advantage_colab.ipynb` and select a **CPU** runtime.
 2. For this private repository, grant Colab GitHub access to open the notebook.

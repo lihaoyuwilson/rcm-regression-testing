@@ -25,7 +25,7 @@ python -m pytest -q
 
 ### Inspect saved RCM advantage results (CPU; no training)
 
-[Open the separate analysis notebook in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/inspect-rcm-advantage/notebooks/inspect_rcm_advantage_colab.ipynb)
+[Open the separate analysis notebook in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/inspect_rcm_advantage_colab.ipynb)
 · [Notebook](notebooks/inspect_rcm_advantage_colab.ipynb)
 · [Analysis instructions and artifact contracts](docs/inspect_rcm_advantage.md)
 
@@ -48,7 +48,7 @@ behavior, saved tables/figures, and a synthetic artifact-only demonstration.
 
 ### Compare frozen RCM variants (CPU)
 
-[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/compare-rcm-variants/notebooks/compare_rcm_variants_colab.ipynb)
+[Open in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/compare_rcm_variants_colab.ipynb)
 · [Notebook](notebooks/compare_rcm_variants_colab.ipynb)
 · [Execution and artifact documentation](docs/compare_rcm_variants.md)
 
@@ -66,7 +66,7 @@ and update seeds 43/44/45. `all` runs **18 unique V1 conditions** sequentially;
 `training_comparison` runs 9; `class_sweep` adds 9 and reuses 3 reference runs;
 `full_factorial` runs 36. Existing stage commands below are unchanged.
 
-[Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/controlled-experiment-suite/notebooks/run_experiments_colab.ipynb)
+[Open in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/run_experiments_colab.ipynb)
 · [Notebook](notebooks/run_experiments_colab.ipynb)
 · [Configuration, controls, outputs and recovery](docs/experiments.md#controlled-experiment-suite)
 

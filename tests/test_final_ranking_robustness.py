@@ -346,7 +346,7 @@ def test_colab_schema_syntax_and_branch():
         if cell.cell_type == "code":
             ast.parse(cell.source)
     code = "\n".join(cell.source for cell in notebook.cells if cell.cell_type == "code")
-    assert 'REPO_REF = "codex/final-ranking-robustness"' in code
+    assert 'REPO_REF = "main"' in code
     assert "drive.mount" in code and "userdata.get" in code and "requirements-analysis.txt" in code
     assert "scripts.final_ranking_robustness" in code and "scripts.run_experiments" not in code
     assert all(cell.execution_count is None for cell in notebook.cells if cell.cell_type == "code")

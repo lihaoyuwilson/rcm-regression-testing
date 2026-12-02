@@ -255,7 +255,7 @@ def test_notebook_valid_secure_and_separate():
     assert "ALLOW_INFERENCE_FALLBACK = False" in code
     assert "scripts.run_experiments" not in code
     assert "codex/controlled-experiment-suite" not in code
-    assert 'REPO_REF = "codex/inspect-rcm-advantage"' in code
+    assert 'REPO_REF = "main"' in code
     assert "http.https://github.com/.extraheader" in code
 
 

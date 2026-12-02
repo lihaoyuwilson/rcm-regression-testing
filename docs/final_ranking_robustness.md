@@ -4,7 +4,7 @@ This CPU-only analysis closes the ranking stage before a separate prioritized-re
 
 ## Run
 
-1. Open [the Colab notebook](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/final-ranking-robustness/notebooks/final_ranking_robustness_colab.ipynb) from the private GitHub repository. In Colab **Secrets**, grant the notebook access to a read-only GitHub token named `GITHUB_TOKEN`.
+1. Open [the Colab notebook](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/final_ranking_robustness_colab.ipynb) from the private GitHub repository. In Colab **Secrets**, grant the notebook access to a read-only GitHub token named `GITHUB_TOKEN`.
 2. Choose a CPU runtime and select **Run all**. Authorize the Drive mount and Secrets access. The settings cell defaults to `/content/drive/MyDrive/rcm-experiments/rcm-all-bf16-b32-v1`. The notebook fetches the analysis branch, prints the resolved commit and environment, installs the analysis dependencies, and runs the CLI in a fresh interpreter.
 3. Review the discovery table, report, and figures in Colab. The interactive HTML figures include Plotly locally and open offline.
 

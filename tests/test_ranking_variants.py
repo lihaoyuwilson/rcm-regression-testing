@@ -279,7 +279,7 @@ def test_new_notebook_is_valid_and_uses_the_implementation_ref():
         if cell.cell_type == "code":
             ast.parse(cell.source)
     source = "\n".join(cell.source for cell in nb.cells)
-    assert 'REPO_REF = "codex/compare-rcm-variants"' in source
+    assert 'REPO_REF = "main"' in source
     assert "variant_pipeline import VariantConfig, analyze" in source
     assert "requirements-analysis.txt" in source
     assert "sys.executable" in source

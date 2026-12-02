@@ -120,7 +120,7 @@ No old split is regenerated for a subset or repetition.
 ### Colab: Run all
 
 Open [`notebooks/run_experiments_colab.ipynb`](../notebooks/run_experiments_colab.ipynb)
-in Colab, or use [Open in Colab](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/controlled-experiment-suite/notebooks/run_experiments_colab.ipynb).
+in Colab, or use [Open in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/run_experiments_colab.ipynb).
 Select **Runtime → Change runtime type → GPU**, edit the first settings cell,
 then choose **Runtime → Run all**. Initially leave `SMOKE = True` to validate the
 whole integration. Change `SMOKE = False`, `PROFILE = "all"`, and select a new

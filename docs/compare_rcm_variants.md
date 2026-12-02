@@ -4,8 +4,8 @@ This exploratory comparison uses the nine saved V1 updates with 22 incoming clas
 
 ## Run in Colab
 
-1. Sign in to GitHub in Colab and open [`notebooks/compare_rcm_variants_colab.ipynb`](https://colab.research.google.com/github/khalayli/rcm-regression-testing/blob/codex/compare-rcm-variants/notebooks/compare_rcm_variants_colab.ipynb) from the private repository.
-2. In **Secrets**, add a GitHub token with read access to the repository as `GITHUB_TOKEN` and enable notebook access. Use a CPU runtime. The notebook fetches `REPO_REF = "codex/compare-rcm-variants"` and shows the resolved commit. An exact commit containing the implementation also works.
+1. Sign in to GitHub in Colab and open [`notebooks/compare_rcm_variants_colab.ipynb`](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/compare_rcm_variants_colab.ipynb) from the private repository.
+2. In **Secrets**, add a GitHub token with read access to the repository as `GITHUB_TOKEN` and enable notebook access. Use a CPU runtime. The notebook fetches `REPO_REF = "main"` and shows the resolved commit. An exact commit containing the implementation also works.
 3. Leave the settings at their defaults for `MyDrive/rcm-experiments/rcm-all-bf16-b32-v1`. Choose **Runtime → Run all** and authorize the Drive mount. The notebook installs `requirements-analysis.txt` with the active interpreter, runs the analysis in a fresh interpreter, and displays the report and eight PNGs.
 4. Find the tables, PNGs and self-contained Plotly HTML files under `MyDrive/rcm-experiments/rcm-all-bf16-b32-v1/diagnostics/rcm_variants_c22`. Open the HTML files in a browser for zoom, hover and method visibility controls.
 
