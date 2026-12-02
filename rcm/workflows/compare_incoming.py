@@ -1,4 +1,4 @@
-﻿"""Compare completed incoming-class candidates against the full update."""
+"""Compare completed incoming-class candidates against the full update."""
 
 import argparse
 import csv

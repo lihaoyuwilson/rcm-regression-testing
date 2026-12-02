@@ -138,6 +138,14 @@ python -m scripts.analyze --experiment diagnosis
 
 All stage-specific options can be appended to the same command (e.g., `--regressions`, `--manifest`, `--output-dir`, `--bootstrap`).
 
+### Research-question analyses
+
+| RQ | Owner | What it does | Docs |
+|---|---|---|---|
+| RQ1 APFD / RQ2 failure grouping | Ariful | APFD and budget recall for RCM, Softmax, A-only and random; CWE-taxonomy, culprit and dominant-destination analysis against chance baselines; seed-42 results in `results/ariful_seed42/` | [docs/rq2_apfd_analysis.md](docs/rq2_apfd_analysis.md) |
+| RQ3 sweeps | Felix | Update-seed, replay-fraction and incoming-class-count sweeps | [docs/rq3_sweeps.md](docs/rq3_sweeps.md) |
+| Final ranking robustness | Khalayli | Saved-artifact robustness of the frozen ranking across replay counts, strategies and seeds | [docs/final_ranking_robustness.md](docs/final_ranking_robustness.md) |
+
 ## Project layout
 
 ```text
@@ -153,7 +161,7 @@ scripts/
   prepare_data.py     # --stage download|prepare
   train.py            # --stage old|update
   evaluate.py         # --stage preupdate|ranking
-  analyze.py          # --experiment budget|ablation|diagnosis|mechanism
+  analyze.py          # --experiment budget|ablation|diagnosis|mechanism|seeds|replay|incoming
 tests/
   test_data.py
   test_scoring.py

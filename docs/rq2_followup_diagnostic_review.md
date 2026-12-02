@@ -7,7 +7,7 @@ Both submitted workbooks contain 30 rows marked Reviewed. Reviewer 1 used the AI
 
 ## Results
 | Category | n | Both support culprit | Both do not support | Both unclear | Disagree | Agreement |
-|---|---:|---:|---:|---:|---:|---:|---:|
+|---|---:|---:|---:|---:|---:|---:|
 | High-RCM incoming | 10 | 2 | 7 | 0 | 1 | 90% |
 | Lower-RCM incoming | 10 | 0 | 7 | 0 | 3 | 70% |
 | Historical | 10 | 0 | 10 | 0 | 0 | 100% |

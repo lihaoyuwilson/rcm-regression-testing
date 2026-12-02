@@ -4,7 +4,7 @@ Contribution: Md Ariful Hossain — SOEN 6221. Analysis of the default CVE-to-CW
 
 ## Reproduce without a GPU
 
-Copy `scripts/analyze_rq2_apfd.py` and `tests/test_analyze_rq2_apfd.py` into the corresponding directories of the team repository. Python dependencies: numpy, pandas, scipy, matplotlib and pytest. The existing repository requirements already include all except pandas. Install pandas separately for this analysis (`python -m pip install pandas`).
+The script is `scripts/analyze_rq2_apfd.py` and its tests are in `tests/test_analyze_rq2_apfd.py`. Python dependencies (numpy, pandas, scipy, matplotlib, pytest) are covered by `requirements.txt`, which includes `requirements-analysis.txt`.
 
 Extract the original `RCM_Research_Contribution_Final.zip` into a directory outside the repository (example: `../RCM_Research_Contribution_Final`). Use the exact exported data and CWE XML, not a fresh download. From the repository root:
 
@@ -51,7 +51,7 @@ RCM detects 369 vs 304 flips at the 5% budget (514 tests), but Softmax wins on o
 
 All three permutation comparisons yielded zero exceedances in 10,000 trials (corrected empirical p = 1/10001 ≈ 0.0001). These comparisons are conditional on the observed update and the null exchangeability assumption. Across all 802 flips, 240 predicted culprit pairs are related (29.93%); the headline chance comparisons above apply only to the incoming subset.
 
-Dominant destination voting: 10/25 classes (40%); 8/17 classes with ≥10 incoming flips (47.06%). Ties counted by modal-set intersection. No separate class-level baseline was estimated.
+Dominant destination voting: 10/25 classes (40%); 8/17 classes with ≥10 incoming flips (47.06%). Ties counted by modal-set intersection. Class-level chance baselines are reported in [rq2_followup_class_chance.md](rq2_followup_class_chance.md); the manual 30-case review is in [rq2_followup_diagnostic_review.md](rq2_followup_diagnostic_review.md).
 
 | Triage | n | Share of all flips | Actual taxonomy rate | Predicted taxonomy rate | Top-1 |
 |---|---:|---:|---:|---:|---:|

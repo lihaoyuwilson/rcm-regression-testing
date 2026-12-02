@@ -1,4 +1,4 @@
-﻿"""Compare saved class-incremental updates with a shared pre-update ranking."""
+"""Compare saved class-incremental updates with a shared pre-update ranking."""
 from __future__ import annotations
 
 import argparse
