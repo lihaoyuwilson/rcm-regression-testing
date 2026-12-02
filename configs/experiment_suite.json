@@ -1,0 +1,43 @@
+{
+  "output_dir": "outputs/experiment_suite",
+  "prepared_data_dir": null,
+  "v0_checkpoint": null,
+  "pretrained_model": "markusbayer/CySecBERT",
+  "source_csv": null,
+  "years": [2022, 2023, 2024, 2025],
+  "old_count": 25,
+  "pool_count": 22,
+  "data_split_seed": 42,
+  "v0_seed": 42,
+  "subset_seed": null,
+  "replay_seed": 42,
+  "update_seeds": [43, 44, 45],
+  "replay_fraction": 0.05,
+  "incoming_counts": null,
+  "incoming_percentages": [10, 20, 30],
+  "reference_count": 22,
+  "strategies": ["replay_continuation", "full_data_continuation", "fresh_training"],
+  "sweep_strategy": "replay_continuation",
+  "incoming_train_budget": null,
+  "incoming_sample_seed": 42,
+  "bootstrap_seed": 3407,
+  "bootstrap_repetitions": 500,
+  "budgets": [1, 2, 5, 10, 15, 20, 30, 50, 100],
+  "scoring_batch_size": 16,
+  "scoring_max_length": 256,
+  "tokenizer_settings": {"use_fast": true},
+  "device": "auto",
+  "smoke": false,
+  "training": {
+    "default": {
+      "epochs": 3, "max_steps": -1, "batch_size": 8, "grad_accum": 2,
+      "max_length": 256, "learning_rate": 0.00002, "weight_decay": 0.01,
+      "warmup_ratio": 0.0, "precision": "fp32", "gradient_checkpointing": false,
+      "save_steps": 100, "logging_steps": 10, "save_total_limit": 2
+    },
+    "v0": {"epochs": 3},
+    "replay_continuation": {"epochs": 3},
+    "full_data_continuation": {"epochs": 3},
+    "fresh_training": {"epochs": 10}
+  }
+}

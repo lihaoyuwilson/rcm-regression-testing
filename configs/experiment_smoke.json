@@ -1,0 +1,20 @@
+{
+  "output_dir": "outputs/experiment_smoke",
+  "smoke": true,
+  "old_count": 2,
+  "pool_count": 3,
+  "incoming_counts": [1, 2],
+  "reference_count": 3,
+  "update_seeds": [43],
+  "bootstrap_repetitions": 10,
+  "scoring_max_length": 32,
+  "device": "cpu",
+  "training": {
+    "default": {
+      "epochs": 2, "batch_size": 8, "grad_accum": 1, "max_length": 32,
+      "learning_rate": 0.01, "save_steps": 2, "logging_steps": 1
+    },
+    "v0": {"epochs": 6},
+    "fresh_training": {"epochs": 3}
+  }
+}
