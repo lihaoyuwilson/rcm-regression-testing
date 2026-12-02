@@ -1,0 +1,14 @@
+{
+  "output_dir": "outputs/experiment_suite",
+  "prepared_data_dir": "data/processed/cve_25_22",
+  "v0_checkpoint": "outputs/old_cwe_seed42/best_model",
+  "data_split_seed": 42,
+  "v0_seed": 42,
+  "update_seeds": [43, 44, 45],
+  "training": {
+    "default": {"precision": "bf16", "batch_size": 32, "grad_accum": 1},
+    "replay_continuation": {"epochs": 3},
+    "full_data_continuation": {"epochs": 3},
+    "fresh_training": {"epochs": 10}
+  }
+}

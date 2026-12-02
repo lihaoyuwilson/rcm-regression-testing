@@ -14,6 +14,8 @@ Both sets of centroids come from **training data**, never the test set. The base
 
 ## Quick start
 
+To regenerate every result from scratch, follow [docs/reproduce.md](docs/reproduce.md) (`bash scripts/reproduce.sh check` first).
+
 Python 3.11 recommended. Use your normal MPS, CUDA, or CPU environment.
 
 ```bash
