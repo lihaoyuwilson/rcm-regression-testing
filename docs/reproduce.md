@@ -9,6 +9,14 @@ python -m pip install -r requirements.txt        # includes requirements-analysi
 bash scripts/reproduce.sh check                   # CPU, ~3 minutes
 ```
 
+## Running on a Mac
+
+- Use Python 3.11 in a fresh clone, not an existing working folder, so old `outputs/` don't get mixed in.
+- `check`, `data`, `rq12`, `robust`, `consistency` and `collect` run fine on a Mac CPU.
+- `core` and `rq3` train on Apple's MPS GPU automatically, but slowly.
+- For `suite`, use the fp32 config, because the suite only allows bf16 on CUDA: `SUITE_CONFIG=configs/experiment_reproduce_mps.json bash scripts/reproduce.sh suite`. It keeps the same effective batch of 32. Expect it to take far longer than the roughly 3 GPU-hours it took on a CUDA GPU in bf16; a Colab GPU is the practical choice for this stage.
+- To reuse a dataset you already downloaded, copy `data/raw/cve.csv` and `data/processed/cve_25_22/` into the new clone before running `data`; it will freeze those files instead of downloading.
+
 ## One dataset, one model, one test set
 
 The final results come from a single run of this runbook. Every stage shares the same inputs, so every number in the report describes the same test set:

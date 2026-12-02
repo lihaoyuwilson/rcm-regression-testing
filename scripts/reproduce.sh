@@ -21,8 +21,10 @@ DATA=data/processed/cve_25_22
 CWE_XML=${CWE_XML:-data/raw/cwec.xml}   # MITRE CWE catalog XML (see docs/reproduce.md, stage rq12)
 SUITE=${SUITE:-$OUT/experiment_suite}
 REPRO=results/reproduced
+SUITE_CONFIG=${SUITE_CONFIG:-configs/experiment_reproduce.json}   # use configs/experiment_reproduce_mps.json on a Mac
 
 log() { printf '\n=== [%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }   # macOS has shasum only
 need() { for p in "$@"; do [[ -e $p ]] || { echo "Missing $p: run the earlier stage first." >&2; exit 1; }; done; }
 
 stage_check() {
@@ -53,7 +55,7 @@ stage_data() {
     [[ -f data/raw/cve.csv ]] || $PY -m scripts.prepare_data --stage download --years 2022 2023 2024 2025
     $PY -m scripts.prepare_data --stage prepare --input data/raw/cve.csv
   fi
-  local sums; sums=$(sha256sum data/raw/cve.csv $DATA/*.csv $DATA/manifest.json)
+  local sums; sums=$(sha256 data/raw/cve.csv $DATA/*.csv $DATA/manifest.json)
   if [[ -f $REPRO/data_checksums.txt ]]; then
     diff <(echo "$sums") $REPRO/data_checksums.txt >/dev/null && echo "Dataset matches results/reproduced/data_checksums.txt" \
       || { echo "Dataset differs from the recorded checksums. Restore the frozen copy before continuing." >&2; exit 1; }
@@ -138,8 +140,8 @@ stage_rq3() {
 
 stage_suite() {
   need $DATA/manifest.json $OUT/old_cwe_seed42/best_model
-  log "Plan"; $PY -m scripts.run_experiments --config configs/experiment_reproduce.json --profile all --plan-only
-  log "Run 18 conditions (resumable)"; $PY -m scripts.run_experiments --config configs/experiment_reproduce.json --profile all --resume
+  log "Plan"; $PY -m scripts.run_experiments --config "$SUITE_CONFIG" --profile all --plan-only
+  log "Run 18 conditions (resumable)"; $PY -m scripts.run_experiments --config "$SUITE_CONFIG" --profile all --resume
 }
 
 stage_robust() {
