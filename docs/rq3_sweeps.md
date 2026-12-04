@@ -4,18 +4,27 @@ Contribution: Felix. These sweeps ask whether RCM's ranking advantage holds when
 
 All commands run from the repository root and assume the core seed-42 pipeline in the README has already produced `outputs/old_cwe_seed42`, `outputs/preupdate_seed42`, `outputs/update_seed42` and `data/processed/cve_25_22`. Training runs need a GPU; the comparison steps are CPU-only and read saved outputs.
 
+All RQ3 factors use the same update seeds, **0, 21 and 42**, and the same training recipe as the seed-42 core update (fp32, batch 8 × 2, 3 epochs, 5% random replay unless the factor changes it). One factor changes at a time around the base cell: 22 incoming classes, 5% replay, continuation from V0. The run layout is defined in `rcm/workflows/rq3_runs.py`.
+
+| Factor | Levels | Script | Runs |
+|---|---|---|---|
+| Update seed | 0, 21, 42 | `scripts.train` | 3 |
+| Replay fraction | 1, 2.5, 5, 10% | `scripts.sweep_replay` | 12 (5% is the base cell) |
+| Incoming classes | 3, 5, 8, 10, 15, 18, and 22 (base cell) | `scripts.sweep_incoming` | 18 + base cell |
+| Training strategy | replay continuation, full-data continuation, fresh training | `scripts.sweep_strategy` | 9 (replay is the base cell) |
+
+The incoming-class count and the training-strategy factors come from Sami's controlled suite. Here they run with Felix's seeds and recipe so every RQ3 number is comparable. Sami's own suite runs (bf16, seeds 43–45) stay as an independent cross-check.
+
 ## Update seeds
 
-Train additional updates with the same settings and different seeds, then compare:
-
 ```bash
-for s in 43 44 45; do
+for s in 0 21; do
   python -m scripts.train --stage update \
     --old-model-dir outputs/old_cwe_seed42/best_model \
     --preupdate-csv outputs/preupdate_seed42/preupdate_scores.csv \
     --output-dir outputs/update_seed$s --seed $s --replay-fraction 0.05
 done
-python -m scripts.analyze --experiment seeds   # default: outputs/update_seed{43,44,45}
+python -m scripts.analyze --experiment seeds   # default: outputs/update_seed{0,21,42}
 ```
 
 Outputs in `outputs/rq3_seed_comparison/`: `per_seed_metrics.csv`, `paired_differences.csv` (RCM minus Softmax), `aggregate_metrics.csv` (mean and sample SD), `flip_discovery.png`, `ranking_by_seed.png`.
@@ -23,21 +32,30 @@ Outputs in `outputs/rq3_seed_comparison/`: `per_seed_metrics.csv`, `paired_diffe
 ## Replay fraction
 
 ```bash
-python -m scripts.sweep_replay                 # 1%, 2.5%, 5% (reuses update_seed42), 10%; skips completed runs
+python -m scripts.sweep_replay --plan          # list runs; seeds 0/21/42 x 1/2.5/5/10%
+python -m scripts.sweep_replay                 # skips completed runs
 python -m scripts.analyze --experiment replay
 ```
-
-Output: `outputs/replay_comparison.png` (flip rate, AUROC, Recall@5%, budget for 80% recall).
 
 ## Number of incoming classes
 
 ```bash
-python -m scripts.sweep_incoming --plan        # print the sampled CWE subsets only
-python -m scripts.sweep_incoming               # default sizes 5 8 10 15 18, subset seed 42
+python -m scripts.sweep_incoming --plan        # the sampled CWE subsets and which seeds are done
+python -m scripts.sweep_incoming               # sizes 3 5 8 10 15 18, subset seed 42, update seeds 0/21/42
 python -m scripts.analyze --experiment incoming
 ```
 
-Each candidate gets its own filtered data, pre-update scores and update under `outputs/incoming_<size>_subsetseed42_<n>/`. Outputs in `outputs/rq3_incoming_comparison/`: `changes.csv`, `ranking_metrics.csv`, `change_correlation.json` (Kendall τ-b of mean RCM vs flip rate), `incoming_comparison.png`.
+Each size uses one random subset of the 22 incoming CWEs (subset seed 42), the same for every update seed. A subset's data and pre-update scores live in `outputs/incoming_<size>_subsetseed42_<n>/`, with updates in `update/` (seed 42) and `update_seed<s>/` (seeds 0 and 21).
+
+## Training strategy
+
+```bash
+python -m scripts.sweep_strategy --plan
+python -m scripts.sweep_strategy               # full data: V0 + all training data, 3 epochs; fresh: pretrained CySecBERT, all data, 10 epochs
+python -m scripts.analyze --experiment strategy
+```
+
+Fresh training starts from the original pretrained encoder (`--init pretrained`) with a new head over all 47 classes, so nothing is carried over from V0. Interrupted runs resume from their last epoch checkpoint.
 
 ## Status
 

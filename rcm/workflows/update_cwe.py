@@ -51,6 +51,11 @@ def main():
     p.add_argument("--max-new-samples", type=int)
     p.add_argument("--max-replay-samples", type=int)
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--init", choices=("v0", "pretrained"), default="v0",
+                   help="v0: continue from the frozen old model (default). pretrained: fresh "
+                        "training from the original pretrained encoder with a new head.")
+    p.add_argument("--pretrained-model", default="markusbayer/CySecBERT",
+                   help="Encoder used when --init pretrained.")
     args = p.parse_args()
     if args.batch_size < 1 or args.grad_accum < 1:
         raise ValueError("Batch size/accumulation must be positive")
@@ -109,17 +114,25 @@ def main():
     old_model = AutoModelForSequenceClassification.from_pretrained(args.old_model_dir)
     if old_model.config.num_labels != old_count:
         raise ValueError("Old checkpoint class count differs from prepared dataset")
-    # Loading with mismatched head creates a 47-way classifier while retaining
-    # the learned BERT encoder and pooler weights. Copy original 25 logit rows.
-    model = AutoModelForSequenceClassification.from_pretrained(
-        args.old_model_dir, num_labels=total_count,
-        id2label=id2label, label2id=label2id, ignore_mismatched_sizes=True,
-    )
-    if not hasattr(model, "classifier") or not hasattr(old_model, "classifier"):
-        raise TypeError("This update script expects a BertForSequenceClassification head")
-    with torch.no_grad():
-        model.classifier.weight[:old_count].copy_(old_model.classifier.weight)
-        model.classifier.bias[:old_count].copy_(old_model.classifier.bias)
+    if args.init == "pretrained":
+        # Fresh training: original pretrained encoder, new randomly initialised
+        # head over all classes; nothing is carried over from V0.
+        model = AutoModelForSequenceClassification.from_pretrained(
+            args.pretrained_model, num_labels=total_count,
+            id2label=id2label, label2id=label2id, ignore_mismatched_sizes=True,
+        )
+    else:
+        # Loading with mismatched head creates a 47-way classifier while retaining
+        # the learned BERT encoder and pooler weights. Copy original 25 logit rows.
+        model = AutoModelForSequenceClassification.from_pretrained(
+            args.old_model_dir, num_labels=total_count,
+            id2label=id2label, label2id=label2id, ignore_mismatched_sizes=True,
+        )
+        if not hasattr(model, "classifier") or not hasattr(old_model, "classifier"):
+            raise TypeError("This update script expects a BertForSequenceClassification head")
+        with torch.no_grad():
+            model.classifier.weight[:old_count].copy_(old_model.classifier.weight)
+            model.classifier.bias[:old_count].copy_(old_model.classifier.bias)
     del old_model
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

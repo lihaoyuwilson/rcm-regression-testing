@@ -74,7 +74,7 @@ old = set(manifest["old_cwes"])
 with open(f"{data}/test.csv", newline="", encoding="utf-8") as f:
     expected = {r["cve_id"] for r in csv.DictReader(f) if r["cwe_id"] in old}
 files = sorted(set(glob.glob(f"{out}/update_seed*/old_test_regressions.csv")
-                   + glob.glob(f"{out}/incoming_*/update/old_test_regressions.csv")
+                   + glob.glob(f"{out}/incoming_*/update*/old_test_regressions.csv")
                    + glob.glob(f"{suite}/runs/*/old_test_regressions.csv")))
 if not files:
     sys.exit("No run outputs found yet.")
@@ -127,15 +127,16 @@ PYEOF
 
 stage_rq3() {
   need $OUT/update_seed42/summary.json
-  log "Update seeds 43, 44 and 45 (same settings as seed 42; same seeds as the suite)"
-  for s in 43 44 45; do
+  log "Update seeds 0 and 21 (same settings as seed 42)"
+  for s in 0 21; do
     [[ -f $OUT/update_seed$s/summary.json ]] || $PY -m scripts.train --stage update \
       --old-model-dir $OUT/old_cwe_seed42/best_model --preupdate-csv $OUT/preupdate_seed42/preupdate_scores.csv \
       --output-dir $OUT/update_seed$s --seed $s --replay-fraction 0.05
   done
-  log "Replay sweep 1/2.5/5/10%"; $PY -m scripts.sweep_replay
-  log "Incoming-class sweep 5/8/10/15/18"; $PY -m scripts.sweep_incoming
-  log "Comparisons"; for e in seeds replay incoming; do $PY -m scripts.analyze --experiment $e; done
+  log "Replay sweep 1/2.5/5/10%, seeds 0/21/42"; $PY -m scripts.sweep_replay
+  log "Incoming-class sweep 3/5/8/10/15/18, seeds 0/21/42"; $PY -m scripts.sweep_incoming
+  log "Training strategies at 22 classes (replay, full data, fresh), seeds 0/21/42"; $PY -m scripts.sweep_strategy
+  log "Comparisons"; for e in seeds replay incoming strategy; do $PY -m scripts.analyze --experiment $e; done
 }
 
 stage_suite() {

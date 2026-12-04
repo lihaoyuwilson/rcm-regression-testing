@@ -91,7 +91,7 @@ def draw_plots(output, results, curves, test_count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update-dirs", type=Path, nargs="+",
-                        default=[Path(f"outputs/update_seed{s}") for s in (43, 44, 45)]) 
+                        default=[Path(f"outputs/update_seed{s}") for s in (0, 21, 42)]) 
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/rq3_seed_comparison"))
     args = parser.parse_args()
     if len(args.update_dirs) < 2:

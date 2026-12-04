@@ -10,6 +10,8 @@ from collections import Counter
 from math import comb
 from pathlib import Path
 
+from rcm.workflows.rq3_runs import INCOMING_SIZES, SEEDS, SUBSET_SEED, incoming_update_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -35,9 +37,11 @@ def prepare_subset(source, target, old, incoming):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sizes", nargs="+", type=int, default=[5, 8, 10, 15, 18],
+    parser.add_argument("--sizes", nargs="+", type=int, default=list(INCOMING_SIZES),
                         help="One candidate per size supplied. Repeat sizes for more candidates.")
-    parser.add_argument("--subset-seed", type=int, default=42)
+    parser.add_argument("--subset-seed", type=int, default=SUBSET_SEED,
+                        help="Chooses which CWEs form each subset; the same subsets are used for every update seed.")
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS), help="Update seeds.")
     parser.add_argument("--plan", action="store_true", help="Print selected CWEs and exit.")
     args = parser.parse_args()
 
@@ -59,28 +63,31 @@ def main():
             selected = [cwe for cwe in incoming if cwe in sampled]
             name = f"incoming_{size}_subsetseed{args.subset_seed}_{number}"
             print(f"{name}: {', '.join(selected)}", flush=True)
-            if args.plan:
-                continue
 
             output = ROOT / "outputs" / name
             data = output / "data"
             scores = output / "preupdate"
-            update = output / "update"
-            if (update / "summary.json").is_file():
-                print("Skipping completed update.", flush=True)
-                continue
-            if not (scores / "summary.json").is_file():
-                prepare_subset(source, data, old, selected)
+            for seed in args.seeds:
+                update = incoming_update_dir(output, seed)
+                if (update / "summary.json").is_file():
+                    print(f"  seed {seed}: done", flush=True)
+                    continue
+                if args.plan:
+                    print(f"  seed {seed}: to run", flush=True)
+                    continue
+                if not (scores / "summary.json").is_file():
+                    # Pre-update scores depend only on V0 and the subset, not on the update seed.
+                    prepare_subset(source, data, old, selected)
+                    subprocess.run(
+                        [sys.executable, "-m", "scripts.evaluate", "--stage", "preupdate",
+                         "--data-dir", str(data), "--output-dir", str(scores)], cwd=ROOT, check=True,
+                    )
                 subprocess.run(
-                    [sys.executable, "-m", "scripts.evaluate", "--stage", "preupdate",
-                     "--data-dir", str(data), "--output-dir", str(scores)], cwd=ROOT, check=True,
+                    [sys.executable, "-m", "scripts.train", "--stage", "update",
+                     "--seed", str(seed), "--replay-fraction", "0.05", "--data-dir", str(data),
+                     "--preupdate-csv", str(scores / "preupdate_scores.csv"),
+                     "--output-dir", str(update)], cwd=ROOT, check=True,
                 )
-            subprocess.run(
-                [sys.executable, "-m", "scripts.train", "--stage", "update",
-                 "--seed", "42", "--replay-fraction", "0.05", "--data-dir", str(data),
-                 "--preupdate-csv", str(scores / "preupdate_scores.csv"),
-                 "--output-dir", str(update)], cwd=ROOT, check=True,
-            )
 
 
 if __name__ == "__main__":

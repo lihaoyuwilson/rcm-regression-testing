@@ -1,31 +1,33 @@
-"""Run the seed-42 replay budget sweep."""
+"""Run the replay-fraction sweep (1, 2.5, 5, 10%) for every RQ3 update seed."""
 
+import argparse
 import subprocess
 import sys
 from pathlib import Path
 
-
-RUNS = {
-    "update_seed42_replay_1pct": "0.01",
-    "update_seed42_replay_2p5pct": "0.025",
-    "update_seed42": "0.05",
-    "update_seed42_replay_10pct": "0.10",
-}
+from rcm.workflows.rq3_runs import REPLAY_FRACTIONS, SEEDS, replay_dir
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+    parser.add_argument("--fractions", nargs="+", default=list(REPLAY_FRACTIONS))
+    parser.add_argument("--plan", action="store_true", help="Print the runs and exit.")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    for name, fraction in RUNS.items():
-        output = root / "outputs" / name
-        if (output / "summary.json").is_file():
-            print(f"Skipping completed run: {name}", flush=True)
-            continue
-        subprocess.run(
-            [sys.executable, "-m", "scripts.train", "--stage", "update",
-             "--seed", "42", "--replay-fraction", fraction, "--output-dir", str(output)],
-            cwd=root,
-            check=True,
-        )
+    for seed in args.seeds:
+        for fraction in args.fractions:
+            output = root / replay_dir(seed, fraction)
+            done = (output / "summary.json").is_file()
+            print(f"seed {seed}, replay {float(fraction):.1%}: {output.relative_to(root)}"
+                  f"{' (done)' if done else ''}", flush=True)
+            if args.plan or done:
+                continue
+            subprocess.run(
+                [sys.executable, "-m", "scripts.train", "--stage", "update",
+                 "--seed", str(seed), "--replay-fraction", fraction, "--output-dir", str(output)],
+                cwd=root, check=True,
+            )
 
 
 if __name__ == "__main__":
