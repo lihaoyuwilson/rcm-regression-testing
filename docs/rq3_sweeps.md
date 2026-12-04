@@ -9,13 +9,13 @@ All commands run from the repository root and assume the core seed-42 pipeline i
 Train additional updates with the same settings and different seeds, then compare:
 
 ```bash
-for s in 0 21; do
+for s in 43 44 45; do
   python -m scripts.train --stage update \
     --old-model-dir outputs/old_cwe_seed42/best_model \
     --preupdate-csv outputs/preupdate_seed42/preupdate_scores.csv \
     --output-dir outputs/update_seed$s --seed $s --replay-fraction 0.05
 done
-python -m scripts.analyze --experiment seeds   # default: outputs/update_seed{0,21,42}
+python -m scripts.analyze --experiment seeds   # default: outputs/update_seed{43,44,45}
 ```
 
 Outputs in `outputs/rq3_seed_comparison/`: `per_seed_metrics.csv`, `paired_differences.csv` (RCM minus Softmax), `aggregate_metrics.csv` (mean and sample SD), `flip_discovery.png`, `ranking_by_seed.png`.

@@ -127,8 +127,8 @@ PYEOF
 
 stage_rq3() {
   need $OUT/update_seed42/summary.json
-  log "Extra update seeds 0 and 21 (same settings as seed 42)"
-  for s in 0 21; do
+  log "Update seeds 43, 44 and 45 (same settings as seed 42; same seeds as the suite)"
+  for s in 43 44 45; do
     [[ -f $OUT/update_seed$s/summary.json ]] || $PY -m scripts.train --stage update \
       --old-model-dir $OUT/old_cwe_seed42/best_model --preupdate-csv $OUT/preupdate_seed42/preupdate_scores.csv \
       --output-dir $OUT/update_seed$s --seed $s --replay-fraction 0.05

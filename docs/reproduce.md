@@ -37,7 +37,7 @@ Analyses that read saved predictions give identical numbers from identical input
 | `data` | CPU, network | The one frozen `data/raw/cve.csv` and `data/processed/cve_25_22/`, with checksums | core |
 | `core` | GPU | V0, frozen pre-update scores, seed-42 25→47 update, RQ1 ranking (`outputs/rq1_seed42`), budget/ablation/mechanism/diagnosis analyses | core |
 | `rq12` | CPU | RQ1 APFD and RQ2 taxonomy, culprit, dominant destination, triage, class-level chance baselines (`outputs/rq12_seed42`) | Ariful |
-| `rq3` | GPU, then CPU | Update seeds 0/21, replay sweep 1/2.5/5/10%, incoming sweep 5/8/10/15/18 classes, and their comparison tables and figures | Felix |
+| `rq3` | GPU, then CPU | Update seeds 43/44/45, replay sweep 1/2.5/5/10%, incoming sweep 5/8/10/15/18 classes, and their comparison tables and figures | Felix |
 | `suite` | GPU | 18 controlled conditions: 3/5/8/22 incoming classes × replay, plus full-data continuation and fresh training at 22, seeds 43/44/45 (`outputs/experiment_suite`) | Sami |
 | `robust` | CPU | Advantage diagnostics, RCM variants, final ranking robustness, all read from the suite folder | Sami |
 | `consistency` | CPU | Confirms every trained update used the same old-class test set | everyone |
