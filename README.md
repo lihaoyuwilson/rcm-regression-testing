@@ -147,6 +147,7 @@ All stage-specific options can be appended to the same command (e.g., `--regress
 | RQ1 APFD / RQ2 failure grouping | Ariful | APFD and budget recall for RCM, Softmax, A-only and random; CWE-taxonomy, culprit and dominant-destination analysis against chance baselines; seed-42 results in `results/ariful_seed42/` | [docs/rq2_apfd_analysis.md](docs/rq2_apfd_analysis.md) |
 | RQ3 sweeps | Felix | Update-seed, replay-fraction and incoming-class-count sweeps | [docs/rq3_sweeps.md](docs/rq3_sweeps.md) |
 | Final ranking robustness | Khalayli | Saved-artifact robustness of the frozen ranking across replay counts, strategies and seeds | [docs/final_ranking_robustness.md](docs/final_ranking_robustness.md) |
+| CIFAR-100 feasibility | Leo | Image-domain check of the same idea: ResNet-18 trained on 90 CIFAR-100 classes and extended to 100; tests whether feature-space or CLIP proximity to the new classes predicts negative flips beyond softmax margin, plus a risk-guided replay ablation. Self-contained, with its own requirements and `run_all.sh` | [cifar100_feasibility/README.md](cifar100_feasibility/README.md) |
 
 ## Project layout
 
@@ -191,6 +192,6 @@ Generated `data/`, `outputs/`, and model checkpoints should stay outside Git. A 
 
 ## Contributors and the role of AI assistance
 
-The research questions, the RCM method, the experiment design and each analysis were written by the team members, on their own branches: the RQ1/RQ2 analysis (`ariful-rq2-analysis`), the RQ3 sweeps (`felix`), and the controlled experiment suite, advantage diagnostics and ranking robustness study (`final-ranking-robustness`).
+The research questions, the RCM method, the experiment design and each analysis were written by the team members, on their own branches: the RQ1/RQ2 analysis (`ariful-rq2-analysis`), the RQ3 sweeps (`felix`), the controlled experiment suite, advantage diagnostics and ranking robustness study (`final-ranking-robustness`), and Leo's CIFAR-100 feasibility experiment (`cifar100_feasibility/`, added unchanged from his export and committed under his name).
 
 Claude (an AI assistant), directed by the project lead, acted only as the **integrator and organizer**. It merged the contributors' branches into one, restored PRs #1–#3 after the revert, resolved conflicts, cleaned up docs and links, wrote the reproduction runbook (`scripts/reproduce.sh`, `docs/reproduce.md`) and Colab notebook, and ran the from-scratch reproduction. Commits it made carry a `Co-Authored-By: Claude` trailer, so its changes can be told apart from the team's in `git log`.
