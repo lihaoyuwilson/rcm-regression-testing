@@ -149,6 +149,8 @@ All stage-specific options can be appended to the same command (e.g., `--regress
 | Final ranking robustness | Khalayli | Saved-artifact robustness of the frozen ranking across replay counts, strategies and seeds | [docs/final_ranking_robustness.md](docs/final_ranking_robustness.md) |
 | CIFAR-100 feasibility | Leo | Image-domain check of the same idea: ResNet-18 trained on 90 CIFAR-100 classes and extended to 100; tests whether feature-space or CLIP proximity to the new classes predicts negative flips beyond softmax margin, plus a risk-guided replay ablation. Self-contained, with its own requirements and `run_all.sh` | [cifar100_feasibility/README.md](cifar100_feasibility/README.md) |
 
+All analyses share one dataset split, one V0 model and one old-class test set. They differ in the update seed and, for the controlled suite, precision and batch size. See [docs/seeds_and_settings.md](docs/seeds_and_settings.md).
+
 ## Project layout
 
 ```text
