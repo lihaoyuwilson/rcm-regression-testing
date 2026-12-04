@@ -47,6 +47,8 @@ python -m scripts.analyze --experiment incoming
 
 Each size uses one random subset of the 22 incoming CWEs (subset seed 42), the same for every update seed. A subset's data and pre-update scores live in `outputs/incoming_<size>_subsetseed42_<n>/`, with updates in `update/` (seed 42) and `update_seed<s>/` (seeds 0 and 21).
 
+Each multi-seed comparison (`replay`, `incoming`, `strategy`) writes to `outputs/rq3_<factor>_comparison/`: `runs.csv` (flips, flip rate and accuracy per level and seed), `ranking_metrics.csv` (per method, level and seed), `paired_differences.csv` (RCM minus Softmax per seed), `aggregate_metrics.csv` (mean and sample SD over seeds) and `<factor>_comparison.png`. The incoming comparison also writes `candidates.csv` (the CWEs in each subset) and `change_correlation.json` (Kendall τ-b of mean pre-update RCM vs flip rate). Every comparison stops if any run used a different old-class test cohort.
+
 ## Training strategy
 
 ```bash

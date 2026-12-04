@@ -161,7 +161,7 @@ stage_collect() {
   for e in experiment2_seed42 experiment3_seed42 experiment4_seed42 diagnostics_seed42; do copy $OUT/$e core_$e; done
   copy $OUT/rq12_seed42 rq12; copy $OUT/rq12_seed42/followup rq12/followup
   copy $OUT/rq3_seed_comparison rq3_seeds; copy $OUT/rq3_incoming_comparison rq3_incoming
-  [[ -f $OUT/replay_comparison.png ]] && mkdir -p $REPRO/rq3_replay && cp $OUT/replay_comparison.png $REPRO/rq3_replay/
+  copy $OUT/rq3_replay_comparison rq3_replay; copy $OUT/rq3_strategy_comparison rq3_strategy
   copy $SUITE/summary suite_summary
   copy $SUITE/diagnostics/rcm_variants_c22 variants_c22
   local latest; latest=$(ls -d $SUITE/diagnostics/final_ranking_robustness/attempt-* 2>/dev/null | tail -1 || true)
