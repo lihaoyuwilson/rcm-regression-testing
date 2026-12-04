@@ -188,3 +188,9 @@ The internal `rcm/workflows/` modules keep distinct training/inference stages is
 See [docs/experiments.md](docs/experiments.md) for the **minimal algorithm contract**, inputs/outputs, and a full-retraining comparison design. A teammate reimplementing RCM does **not** need to reproduce our four optional analyses. Comparing incremental fine-tuning with all-class retraining is a **different model-update condition**, not a code-only reimplementation.
 
 Generated `data/`, `outputs/`, and model checkpoints should stay outside Git. A clean branch is also available without modifying the experiment foundation.
+
+## Contributors and the role of AI assistance
+
+The research questions, the RCM method, the experiment design and each analysis were written by the team members, on their own branches: the RQ1/RQ2 analysis (`ariful-rq2-analysis`), the RQ3 sweeps (`felix`), and the controlled experiment suite, advantage diagnostics and ranking robustness study (`final-ranking-robustness`).
+
+Claude (an AI assistant), directed by the project lead, acted only as the **integrator and organizer**. It merged the contributors' branches into one, restored PRs #1–#3 after the revert, resolved conflicts, cleaned up docs and links, wrote the reproduction runbook (`scripts/reproduce.sh`, `docs/reproduce.md`) and Colab notebook, and ran the from-scratch reproduction. Commits it made carry a `Co-Authored-By: Claude` trailer, so its changes can be told apart from the team's in `git log`.
