@@ -1,16 +1,16 @@
-"""Run the replay-fraction sweep (1, 2.5, 5, 10%) for every RQ3 update seed."""
+"""Run the replay-fraction sweep (1, 2.5, 5, 10%), seed 42 by default."""
 
 import argparse
 import subprocess
 import sys
 from pathlib import Path
 
-from rcm.workflows.rq3_runs import REPLAY_FRACTIONS, SEEDS, replay_dir
+from rcm.workflows.rq3_runs import REPLAY_FRACTIONS, SWEEP_SEEDS, replay_dir
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SWEEP_SEEDS))
     parser.add_argument("--fractions", nargs="+", default=list(REPLAY_FRACTIONS))
     parser.add_argument("--plan", action="store_true", help="Print the runs and exit.")
     args = parser.parse_args()

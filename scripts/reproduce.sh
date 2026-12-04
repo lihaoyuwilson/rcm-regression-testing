@@ -133,9 +133,9 @@ stage_rq3() {
       --old-model-dir $OUT/old_cwe_seed42/best_model --preupdate-csv $OUT/preupdate_seed42/preupdate_scores.csv \
       --output-dir $OUT/update_seed$s --seed $s --replay-fraction 0.05
   done
-  log "Replay sweep 1/2.5/5/10%, seeds 0/21/42"; $PY -m scripts.sweep_replay
-  log "Incoming-class sweep 3/5/8/10/15/18, seeds 0/21/42"; $PY -m scripts.sweep_incoming
-  log "Training strategies at 22 classes (replay, full data, fresh), seeds 0/21/42"; $PY -m scripts.sweep_strategy
+  log "Replay sweep 1/2.5/5/10%, seed 42"; $PY -m scripts.sweep_replay
+  log "Incoming-class sweep 3/5/8/10/15/18, seed 42"; $PY -m scripts.sweep_incoming
+  log "Training strategies at 22 classes (replay, full data, fresh), seed 42"; $PY -m scripts.sweep_strategy
   log "Comparisons"; for e in seeds replay incoming strategy; do $PY -m scripts.analyze --experiment $e; done
 }
 

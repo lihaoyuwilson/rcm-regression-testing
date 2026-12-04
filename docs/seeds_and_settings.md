@@ -12,9 +12,9 @@ What differs between analyses is only the **update step** (25 → 47 classes): i
 |---|---|---|---|---|---|
 | RQ1 ranking, APFD; RQ2 failure grouping | Ariful | 42 | fp32 | 8 × 2 (16) | 3 |
 | RQ3 seed comparison | Felix | 0, 21, 42 | fp32 | 8 × 2 (16) | 3 |
-| RQ3 replay-fraction sweep (1, 2.5, 5, 10%) | Felix | 0, 21, 42 | fp32 | 8 × 2 (16) | 3 |
-| RQ3 incoming-class sweep (3, 5, 8, 10, 15, 18, 22) | Felix, plus Sami's 3-class point | 0, 21, 42 (subset seed 42) | fp32 | 8 × 2 (16) | 3 |
-| RQ3 training strategy (replay, full data, fresh) | Sami's design, Felix's seeds and recipe | 0, 21, 42 | fp32 | 8 × 2 (16) | 3, fresh 10 |
+| RQ3 replay-fraction sweep (1, 2.5, 5, 10%) | Felix | 42 | fp32 | 8 × 2 (16) | 3 |
+| RQ3 incoming-class sweep (3, 5, 8, 10, 15, 18, 22) | Felix, plus Sami's 3-class point | 42 (subset seed 42) | fp32 | 8 × 2 (16) | 3 |
+| RQ3 training strategy (replay, full data, fresh) | Sami's design, Felix's recipe | 42 | fp32 | 8 × 2 (16) | 3, fresh 10 |
 | Controlled suite (3/5/8/22 classes; replay, full-data, fresh), cross-check | Sami | 43, 44, 45 | bf16 (CUDA) | 32 × 1 (32) | 3, fresh 10 |
 | Final ranking robustness | Sami | 43, 44, 45 (reads the suite) | n/a | n/a | n/a |
 
@@ -22,7 +22,7 @@ What differs between analyses is only the **update step** (25 → 47 classes): i
 
 - Seed 42 is the single, detailed run behind RQ1 and RQ2. Its numbers are not expected to equal any one suite seed.
 - The suite's "c22 replay" condition is the closest match to the seed-42 update, but it uses a different seed, precision and effective batch size. Compare the two as separate recipes, not as the same run with a different seed.
-- RQ1 and RQ2 use seed 42. Every RQ3 factor (seed, replay fraction, incoming classes, training strategy) uses seeds 0, 21 and 42 with one recipe, so RQ3 tables are directly comparable. Sami's suite (seeds 43–45, bf16) is reported as an independent cross-check in a different precision.
+- RQ1 and RQ2 use seed 42. The RQ3 seed comparison uses seeds 0, 21 and 42. The RQ3 factor sweeps (replay fraction, incoming classes, training strategy) use seed 42 with the same recipe, so each changes one factor relative to the RQ1/RQ2 run. Sami's suite (seeds 43–45, bf16) is reported as an independent cross-check in a different precision.
 - Multi-seed claims (mean ± SD) should still name the seed set they come from.
 
 ## Replication across both setups (22 incoming classes, 5% replay)

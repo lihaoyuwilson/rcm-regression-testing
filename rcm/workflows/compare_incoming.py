@@ -1,4 +1,4 @@
-"""Compare updates with 3-22 incoming classes over the RQ3 update seeds.
+"""Compare updates with 3-22 incoming classes (seed 42 by default).
 
 Each size uses one random subset of the incoming CWEs (subset seed 42), the
 same for every update seed. RCM is re-scored per subset, because its incoming
@@ -16,7 +16,7 @@ import numpy as np
 from scipy.stats import kendalltau
 
 from rcm.workflows.rq3_compare import evaluate_run, summarise
-from rcm.workflows.rq3_runs import SEEDS, SUBSET_SEED, incoming_update_dir, update_dir
+from rcm.workflows.rq3_runs import SUBSET_SEED, SWEEP_SEEDS, incoming_update_dir, update_dir
 
 
 def tau(xs, ys):
@@ -31,7 +31,7 @@ def tau(xs, ys):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--subset-seed", type=int, default=SUBSET_SEED)
-    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SWEEP_SEEDS))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/rq3_incoming_comparison"))
     args = parser.parse_args()
     outputs = Path("outputs")

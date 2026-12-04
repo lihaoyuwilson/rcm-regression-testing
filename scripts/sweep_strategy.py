@@ -1,4 +1,4 @@
-"""Run the training-strategy comparison at 22 incoming classes for every RQ3 seed.
+"""Run the training-strategy comparison at 22 incoming classes (seed 42 by default).
 
 replay_continuation    V0 + 5% random old replay + all new data, 3 epochs (the base cell)
 full_data_continuation V0 + all old and new training data, 3 epochs
@@ -13,13 +13,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from rcm.workflows.rq3_runs import SEEDS, STRATEGIES, strategy_dir
+from rcm.workflows.rq3_runs import STRATEGIES, SWEEP_SEEDS, strategy_dir
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SWEEP_SEEDS))
     parser.add_argument("--strategies", nargs="+", choices=list(STRATEGIES), default=list(STRATEGIES))
     parser.add_argument("--plan", action="store_true", help="Print the runs and exit.")
     args = parser.parse_args()

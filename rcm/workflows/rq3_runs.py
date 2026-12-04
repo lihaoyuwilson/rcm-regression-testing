@@ -1,12 +1,14 @@
 """Run layout shared by the RQ3 sweeps and their comparisons.
 
-Every RQ3 factor uses the same update seeds (Felix's 0, 21 and 42) and the
-same training recipe as the seed-42 core update. Only the factor itself
-changes: replay fraction, number of incoming classes, or training strategy.
+All RQ3 runs use the training recipe of the seed-42 core update. The seed
+comparison uses Felix's update seeds 0, 21 and 42. The factor sweeps (replay
+fraction, number of incoming classes, training strategy) use seed 42, so each
+sweep changes one factor relative to the seed-42 base cell.
 """
 from pathlib import Path
 
-SEEDS = (0, 21, 42)
+SEEDS = (0, 21, 42)          # seed comparison
+SWEEP_SEEDS = (42,)          # replay, incoming-class and strategy sweeps
 REPLAY_FRACTIONS = ("0.01", "0.025", "0.05", "0.10")
 INCOMING_SIZES = (3, 5, 8, 10, 15, 18)
 SUBSET_SEED = 42

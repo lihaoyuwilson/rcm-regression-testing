@@ -10,7 +10,7 @@ from collections import Counter
 from math import comb
 from pathlib import Path
 
-from rcm.workflows.rq3_runs import INCOMING_SIZES, SEEDS, SUBSET_SEED, incoming_update_dir
+from rcm.workflows.rq3_runs import INCOMING_SIZES, SUBSET_SEED, SWEEP_SEEDS, incoming_update_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +41,7 @@ def main():
                         help="One candidate per size supplied. Repeat sizes for more candidates.")
     parser.add_argument("--subset-seed", type=int, default=SUBSET_SEED,
                         help="Chooses which CWEs form each subset; the same subsets are used for every update seed.")
-    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS), help="Update seeds.")
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SWEEP_SEEDS), help="Update seeds.")
     parser.add_argument("--plan", action="store_true", help="Print selected CWEs and exit.")
     args = parser.parse_args()
 

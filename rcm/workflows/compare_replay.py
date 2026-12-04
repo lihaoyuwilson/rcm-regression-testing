@@ -1,15 +1,15 @@
-"""Compare the replay-fraction sweep (1, 2.5, 5, 10%) over the RQ3 update seeds."""
+"""Compare the replay-fraction sweep (1, 2.5, 5, 10%) (seed 42 by default)."""
 
 import argparse
 from pathlib import Path
 
 from rcm.workflows.rq3_compare import evaluate_run, summarise
-from rcm.workflows.rq3_runs import REPLAY_FRACTIONS, SEEDS, replay_dir
+from rcm.workflows.rq3_runs import REPLAY_FRACTIONS, SWEEP_SEEDS, replay_dir
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(SWEEP_SEEDS))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/rq3_replay_comparison"))
     args = parser.parse_args()
     levels = [f"{100 * float(f):g}%" for f in REPLAY_FRACTIONS]

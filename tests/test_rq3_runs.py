@@ -1,12 +1,13 @@
 from pathlib import Path
 
 from rcm.workflows.rq3_runs import (
-    REPLAY_FRACTIONS, SEEDS, STRATEGIES, incoming_update_dir, replay_dir, strategy_dir, update_dir,
+    REPLAY_FRACTIONS, SEEDS, STRATEGIES, SWEEP_SEEDS, incoming_update_dir, replay_dir, strategy_dir, update_dir,
 )
 
 
 def test_seeds_and_base_cell_are_shared():
     assert SEEDS == (0, 21, 42)
+    assert SWEEP_SEEDS == (42,)
     for seed in SEEDS:
         assert replay_dir(seed, "0.05") == update_dir(seed) == strategy_dir(seed, "replay_continuation")
 
