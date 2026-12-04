@@ -136,7 +136,9 @@ stage_rq3() {
   log "Replay sweep 1/2.5/5/10%, seed 42"; $PY -m scripts.sweep_replay
   log "Incoming-class sweep 3/5/8/10/15/18, seed 42"; $PY -m scripts.sweep_incoming
   log "Training strategies at 22 classes (replay, full data, fresh), seed 42"; $PY -m scripts.sweep_strategy
-  log "Comparisons"; for e in seeds replay incoming strategy; do $PY -m scripts.analyze --experiment $e; done
+  log "Old-margin term for RCM3 (frozen V0)"
+  [[ -f $OUT/preupdate_seed42/old_margin_scores.csv ]] || $PY -m scripts.evaluate --stage old-margin
+  log "Comparisons"; for e in seeds replay incoming strategy hybrids; do $PY -m scripts.analyze --experiment $e; done
 }
 
 stage_suite() {
@@ -161,7 +163,7 @@ stage_collect() {
   for e in experiment2_seed42 experiment3_seed42 experiment4_seed42 diagnostics_seed42; do copy $OUT/$e core_$e; done
   copy $OUT/rq12_seed42 rq12; copy $OUT/rq12_seed42/followup rq12/followup
   copy $OUT/rq3_seed_comparison rq3_seeds; copy $OUT/rq3_incoming_comparison rq3_incoming
-  copy $OUT/rq3_replay_comparison rq3_replay; copy $OUT/rq3_strategy_comparison rq3_strategy
+  copy $OUT/rq3_replay_comparison rq3_replay; copy $OUT/rq3_strategy_comparison rq3_strategy; copy $OUT/hybrid_seed42 hybrid_seed42
   copy $SUITE/summary suite_summary
   copy $SUITE/diagnostics/rcm_variants_c22 variants_c22
   local latest; latest=$(ls -d $SUITE/diagnostics/final_ranking_robustness/attempt-* 2>/dev/null | tail -1 || true)

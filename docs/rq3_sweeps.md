@@ -59,6 +59,24 @@ python -m scripts.analyze --experiment strategy
 
 Fresh training starts from the original pretrained encoder (`--init pretrained`) with a new head over all 47 classes, so nothing is carried over from V0. Interrupted runs resume from their last epoch checkpoint.
 
+## Hybrid rankings (seed 42)
+
+Sami's two hybrid rankings, and the expanded RCM they use, are also reported on every seed-42 run: the core RQ1/RQ2 update, the replay and incoming-class sweeps, and the training strategies.
+
+| Method | Definition |
+|---|---|
+| RCM | A − B (the saved `rcm` score) |
+| RCM3 | max(A − B, C − B), where C is the similarity to the closest other old-class centroid |
+| RCM + Softmax | Start with RCM's top test, then alternate unique picks from the RCM and Softmax-margin rankings |
+| RCM3 + Softmax | The same alternation with RCM3 |
+
+```bash
+python -m scripts.evaluate --stage old-margin  # frozen V0, writes outputs/preupdate_seed42/old_margin_scores.csv (C - B)
+python -m scripts.analyze --experiment hybrids # outputs/hybrid_seed42/hybrid_rankings.csv
+```
+
+C depends only on V0 and the old classes, so one file serves every seed-42 update. The scorer checks that its recomputed own-class similarity B matches the saved pre-update scores. The alternation reuses `alternating_order` from `rcm/diagnostics/ranking_variants.py`, so the hybrids are built exactly as in Sami's study. The table reports Recall at 1, 5, 10, 20 and 50%, APFD (as in `scripts/analyze_rq2_apfd.py`), AUROC, average precision and the budget for 80% recall. The sweep comparisons also include these methods once the old-margin file exists.
+
 ## Status
 
 The sweep results and figures are not yet committed to the repository. Commit the small CSV/JSON/PNG outputs (not checkpoints or data) under `results/` so the presentation numbers can be checked without retraining.

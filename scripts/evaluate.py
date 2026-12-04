@@ -3,6 +3,7 @@
 Examples:
   python -m scripts.evaluate --stage preupdate
   python -m scripts.evaluate --stage ranking
+  python -m scripts.evaluate --stage old-margin
 """
 from __future__ import annotations
 import argparse
@@ -11,6 +12,7 @@ import sys
 STAGES = {
     "preupdate": "rcm.workflows.score_preupdate",
     "ranking": "rcm.workflows.evaluate_rq1",
+    "old-margin": "rcm.workflows.score_old_margin",
 }
 
 

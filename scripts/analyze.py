@@ -9,6 +9,7 @@ Examples:
   python -m scripts.analyze --experiment replay
   python -m scripts.analyze --experiment incoming
   python -m scripts.analyze --experiment strategy
+  python -m scripts.analyze --experiment hybrids
 """
 from __future__ import annotations
 import argparse
@@ -23,6 +24,7 @@ EXPERIMENTS = {
     "replay": "rcm.workflows.compare_replay",
     "incoming": "rcm.workflows.compare_incoming",
     "strategy": "rcm.workflows.compare_strategy",
+    "hybrids": "rcm.workflows.compare_hybrids",
 }
 
 

@@ -15,6 +15,7 @@ from statistics import mean, stdev
 import numpy as np
 
 from rcm.evaluation import ranking_metrics
+from rcm.hybrid_rankings import hybrid_scores, load_old_margin
 from rcm.scoring import negative_flip_labels
 
 METHODS = {
@@ -29,12 +30,20 @@ METRICS = {
     "recall_at_5pct": "Recall at 5% test budget",
     "budget_for_80pct_flip_recall": "Test budget for 80% recall",
 }
-COLORS = dict(zip(METHODS, ["#0072B2", "#D55E00", "#009E73", "#626B77"]))
+# Added when the scores they need are available (see rcm.hybrid_rankings).
+DERIVED = ("RCM3", "RCM + Softmax", "RCM3 + Softmax")
+ALL_METHODS = (*METHODS, *DERIVED)
+COLORS = dict(zip(ALL_METHODS, ["#0072B2", "#D55E00", "#009E73", "#626B77", "#B42351", "#8A4494", "#E69F00"]))
 
 
-def evaluate_run(update):
-    """Ranking metrics for one completed update directory."""
+def evaluate_run(update, old_margin="default"):
+    """Ranking metrics for one completed update directory.
+
+    old_margin: {cve_id: C - B} from score_old_margin; "default" loads the seed-42 file if present.
+    """
     update = Path(update)
+    if old_margin == "default":
+        old_margin = load_old_margin()
     config = json.loads((update / "run_config.json").read_text(encoding="utf-8"))
     summary = json.loads((update / "summary.json").read_text(encoding="utf-8"))
     with (update / "old_test_regressions.csv").open(newline="", encoding="utf-8") as stream:
@@ -58,16 +67,38 @@ def evaluate_run(update):
             scores[method] = np.array([random_scores[i] for i, e in zip(ids, eligible) if e])
         elif field in rows[0]:
             scores[method] = np.array([float(r[field]) for r in rows])[eligible]
+    if "RCM" in scores and "Softmax margin" in scores:
+        ids_eligible = [i for i, e in zip(ids, eligible) if e]
+        margin = ([old_margin[i] for i in ids_eligible]
+                  if old_margin is not None and all(i in old_margin for i in ids_eligible) else None)
+        scores.update(hybrid_scores(ids_eligible, scores["RCM"], scores["Softmax margin"], margin))
     rankings = {m: ranking_metrics(labels, s) for m, s in scores.items()} if labels.any() else {}
+    apfd = {m: apfd_score(labels, s, eligible_ids_in_order(ids, eligible)) for m, s in scores.items()} \
+        if labels.any() else {}
     cohort = tuple(sorted((r["cve_id"], r["true_label"], r["old_prediction"]) for r in rows))
     return {
-        "config": config, "cohort": cohort, "rankings": rankings,
+        "config": config, "cohort": cohort, "rankings": rankings, "apfd": apfd,
         "eligible_tests": int(eligible.sum()), "negative_flips": int(labels.sum()),
         "flip_rate": float(labels.mean()),
         "updated_old_accuracy": summary.get("updated_old_accuracy"),
         "updated_new_accuracy": summary.get("updated_new_accuracy"),
         "mean_rcm": float(scores["RCM"].mean()) if "RCM" in scores else None,
     }
+
+
+def eligible_ids_in_order(ids, eligible):
+    return [i for i, e in zip(ids, eligible) if e]
+
+
+def apfd_score(labels, scores, ids):
+    """APFD as in scripts/analyze_rq2_apfd.py: rank by score (ties by CVE ID), then
+    1 - sum(flip positions) / (n * m) + 1 / (2n)."""
+    from rcm.experiments.metrics import stable_order
+    order = stable_order(scores, ids)
+    flips = np.asarray(labels, dtype=int)[order]
+    n, m = len(flips), int(flips.sum())
+    positions = np.flatnonzero(flips == 1) + 1
+    return float(1 - positions.sum() / (n * m) + 1 / (2 * n))
 
 
 def _sd(values):
@@ -99,7 +130,7 @@ def summarise(factor, levels, runs, output, xlabel, title):
         flips = [runs[(level, s)]["flip_rate"] for s in seeds]
         aggregate_rows.append({factor: level, "method": "(flip rate)", "metric": "flip_rate",
                                "seeds": " ".join(map(str, seeds)), "mean": mean(flips), "sd": _sd(flips)})
-        for method in METHODS:
+        for method in ALL_METHODS:
             for key in METRICS:
                 values = [r[key] for r in metric_rows
                           if r[factor] == level and r["method"] == method and r[key] is not None]
@@ -146,11 +177,11 @@ def _plot(path, factor, levels, rows, xlabel, title):
     axes[0, 0].set_title("Negative flip rate")
     axes[0, 0].yaxis.set_major_formatter(PercentFormatter(1))
     for ax, key in zip(list(axes.flat)[1:], ("auroc", "recall_at_5pct", "budget_for_80pct_flip_recall")):
-        for i, method in enumerate(METHODS):
+        for i, method in enumerate(ALL_METHODS):
             points = [_value(rows, factor, l, method, key) for l in present]
             if not any(points):
                 continue
-            offset = (i - 1.5) * 0.08
+            offset = (i - 3) * 0.06
             ax.errorbar(x + offset, [p[0] if p else np.nan for p in points],
                         yerr=[p[1] if p else 0 for p in points], fmt="o-", capsize=3,
                         color=COLORS[method], label=method, markersize=4)
