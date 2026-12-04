@@ -22,5 +22,5 @@ Only two cases had mutually supported predicted-culprit clues. This is explorato
 From the repository root (requires pandas and numpy):
 
 ```bash
-python scripts/summarize_rq2_diagnostic_review.py --input results/ariful_seed42/followup/rq2_review_results.csv --output /tmp/rq2_review_summary.csv
+python -m rcm.pipeline rq2   # writes results/pipeline/rq2/review_summary.csv
 ```

@@ -6,7 +6,7 @@ so one file serves every seed-42 update, including the incoming-class subsets.
 
 RCM3 = max(A - B, C - B) = max(RCM, old_margin), as in Sami's ranking variants.
 
-  python -m scripts.evaluate --stage old-margin
+  python -m rcm.pipeline scores   (or python -m rcm.workflows.score_old_margin)
 """
 from __future__ import annotations
 

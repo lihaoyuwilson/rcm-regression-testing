@@ -1,199 +1,120 @@
 # Relative Centroid Margin (RCM)
 
-**Research prototype:** Predict which previously correct tests will regress after a class-incremental model update, using features from the *frozen original model*.
+**Research prototype:** predict which previously correct tests will regress after a class-incremental model update, using only the *frozen original model*.
 
-**Reference experiment:** CySecBERT, 25 original CWE classes → 47 total classes (22 incoming), 5% old-data replay. The proposed score is:
+**Setting:** CySecBERT classifies CVE descriptions into CWE classes. The original model (V0) knows 25 classes; the update adds 22 incoming classes (47 in total) with 5% replay of old training data. A *negative flip* is an old-class test that V0 got right and the updated model gets wrong.
 
 ```text
-A(x)   = max cosine(old_encoder(x), incoming_training_centroid)
-B(x)   = cosine(old_encoder(x), own_old_training_centroid)
+A(x)   = max cosine(V0_encoder(x), incoming-class training centroid)
+B(x)   = cosine(V0_encoder(x), own old-class training centroid)
 RCM(x) = A(x) - B(x)                 # larger = higher predicted regression risk
 ```
 
-Both sets of centroids come from **training data**, never the test set. The baseline uses the true old-class label for B(x) because the study concerns labeled regression tests. The updated model and observed negative flips are **not** used to compute the risk scores.
+Centroids come from training data only. The updated model and the observed flips are never used to compute a risk score.
 
-## Quick start
+## One pipeline
 
-To regenerate every result from scratch, follow [docs/reproduce.md](docs/reproduce.md) (`bash scripts/reproduce.sh check` first).
-
-Python 3.11 recommended. Use your normal MPS, CUDA, or CPU environment.
+Every experiment in the report is produced by one package, `rcm.pipeline`, from one config, [`configs/experiments.json`](configs/experiments.json):
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pytest -q
+
+python -m rcm.pipeline plan     # the 14 update runs and which are finished
+python -m rcm.pipeline all      # data -> V0 -> scores -> updates -> evaluate -> RQ1-RQ3 -> robustness -> report
 ```
 
-### Inspect saved RCM advantage results (CPU; no training)
+`bash scripts/reproduce.sh` does the same. Every stage skips finished work, so it can be stopped and resumed. Results go to `results/pipeline/` (`SUMMARY.md` collects them). Step-by-step instructions, run times and the Mac notes are in [docs/reproduce.md](docs/reproduce.md).
 
-[Open the separate analysis notebook in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/inspect_rcm_advantage_colab.ipynb)
-· [Notebook](notebooks/inspect_rcm_advantage_colab.ipynb)
-· [Analysis instructions and artifact contracts](docs/inspect_rcm_advantage.md)
+| Stage | What it does |
+|---|---|
+| `data` | Downloads the NVD feeds once, prepares the frozen 25 + 22 class split and pins its SHA-256 checksums |
+| `v0` | Trains the 25-class model (seed 42) |
+| `scores` | Frozen pre-update scores for every method |
+| `updates` | Trains every update run in the config |
+| `evaluate` | Every method and metric on every finished run, on one shared test cohort (checked) |
+| `rq1`, `rq2`, `rq3`, `robustness` | The analyses below |
+| `cifar100` | Leo's image-domain generalization experiment |
+| `report` | `results/pipeline/SUMMARY.md` and `environment.json` |
 
-Mount Drive, authorize private GitHub access, then **Runtime → Run all**. Defaults
-read `rcm-all-bf16-b32-v1` and compare 22 incoming classes across strategies and
-seeds 43/44/45. Three interactive figures investigate frozen risk ranks,
-regression subtype detection/mixture, and shared pre-update V0 embedding geometry.
-The original experiment notebook is unchanged. No experiment suite, model
-training, model inference, or cache regeneration is invoked.
+### Experiment design
 
-```bash
-python -m pip install -r requirements-analysis.txt
-python -m scripts.visualize_regressions \
-  --experiment-root /content/drive/MyDrive/rcm-experiments/rcm-all-bf16-b32-v1
-```
+All runs share one dataset split, one V0 and one old-class test set, and use one training recipe (fp32, batch 8 x gradient accumulation 2, learning rate 2e-5, max length 256, 3 epochs; fresh training 10). Each update run changes **one factor** from the base run (seed 42, 22 incoming classes, 5% replay, continuation from V0):
 
-Only `<experiment-root>/diagnostics/rcm_advantage_c22` receives outputs. See the
-analysis documentation for run ambiguity overrides, validation, missing cache
-behavior, saved tables/figures, and a synthetic artifact-only demonstration.
+| Factor | Levels | Seeds |
+|---|---|---|
+| Update seed | 0, 21, 42 | 0, 21, 42 |
+| Replay fraction | 1%, 2.5%, 5%, 10% | 42 |
+| Incoming classes | 3, 5, 8, 10, 15, 18, 22 (one random subset per size, subset seed 42) | 42 |
+| Training strategy | replay continuation, full-data continuation, fresh training from CySecBERT | 42 |
 
-### Compare frozen RCM variants (CPU)
+The base run is shared by every factor, so there are 14 distinct runs. See [docs/seeds_and_settings.md](docs/seeds_and_settings.md).
 
-[Open in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/compare_rcm_variants_colab.ipynb)
-· [Notebook](notebooks/compare_rcm_variants_colab.ipynb)
-· [Execution and artifact documentation](docs/compare_rcm_variants.md)
+### Risk rankings (methods)
 
-Compare original RCM, expanded RCM, Softmax, fixed-budget combinations, and
-three ablations using the nine saved 22-class updates. The analysis uses the
-existing frozen V0 caches and outcomes and writes to `diagnostics/rcm_variants_c22`.
-Recall at the named 5% budget is the primary measure.
+Every run is evaluated with the same rankings, defined once in [`rcm/pipeline/methods.py`](rcm/pipeline/methods.py). Ties are broken by ascending CVE ID. With C = cosine to the closest *other old* class centroid:
 
-### Controlled suites and Colab
+| Method | Definition |
+|---|---|
+| RCM | A - B |
+| Extended RCM | max(A - B, C - B): also catches pulls toward another old class |
+| Softmax margin | 1 - (p1 - p2) of V0's softmax |
+| Hybrid: RCM + Softmax | Start with RCM's top test, then alternate unique picks from RCM and Softmax margin |
+| Hybrid: Extended RCM + Softmax | The same alternation with Extended RCM |
+| Incoming similarity | A alone |
+| Random | Uniform random order (seed 3407) |
 
-The experiment suite compares `replay_continuation`, `full_data_continuation`,
-and `fresh_training` from the original pretrained CySecBERT. It also sweeps
-3/5/8 incoming classes against the 22-class reference, with fixed V0/data/replay
-and update seeds 43/44/45. `all` runs **18 unique V1 conditions** sequentially;
-`training_comparison` runs 9; `class_sweep` adds 9 and reuses 3 reference runs;
-`full_factorial` runs 36. Existing stage commands below are unchanged.
+### Metrics
 
-[Open in Colab](https://colab.research.google.com/github/lihaoyuwilson/rcm-regression-testing/blob/main/notebooks/run_experiments_colab.ipynb)
-· [Notebook](notebooks/run_experiments_colab.ipynb)
-· [Configuration, controls, outputs and recovery](docs/experiments.md#controlled-experiment-suite)
+Defined once in [`rcm/pipeline/metrics.py`](rcm/pipeline/metrics.py), on tests V0 classified correctly: Recall at 1/5/10/20/50% of the test budget (k = ceil(n x budget)), APFD, AUROC, average precision, and the budget needed to find 80% of flips. Recall@5% is the headline measure.
 
-In Colab select a GPU, edit the settings cell, authorize Drive, then **Runtime →
-Run all**. Smoke mode is the default. Set `SMOKE = False` and `PROFILE = "all"`
-for the full suite. For this private repository, give Colab GitHub access and add
-a read-only `GITHUB_TOKEN` in Colab Secrets for cloning; public forks need none.
-The settings include the repository ref, persistent outputs, optional prepared
-data/V0, all seeds/counts, and per-strategy training schedules.
+### Research questions
 
-```bash
-python -m pip install -r requirements-colab.txt
-python -m pytest -q
-# Offline CPU integration: tiny BERT, preparation, V0, all strategies, scores/reports.
-python -m scripts.run_experiments --config configs/experiment_smoke.json --profile smoke --resume
-# Review conditions, then launch the scientific suite on your GPU.
-python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --plan-only
-python -m scripts.run_experiments --config configs/experiment_suite.json --profile all --resume
-```
+| | Question | Output |
+|---|---|---|
+| RQ1 | Does RCM find negative flips earlier than the baselines? Seed-42 base run, every method and metric, discovery curves; repeated over seeds 0/21/42; budget, ablation, mechanism and diagnosis analyses | `results/pipeline/rq1/` |
+| RQ2 | Can V0 tell where a flip will go and why? CWE-taxonomy relation of flips, predicted-culprit accuracy, dominant destinations against chance baselines, high-RCM triage, and the two-reviewer manual check | `results/pipeline/rq2/` ([details](docs/rq2_apfd_analysis.md)) |
+| RQ3 | How do update conditions change flips and the rankings? Replay fraction, number of incoming classes, training strategy | `results/pipeline/rq3/` |
+| Robustness | Paired method differences over all 14 runs (mean, median, wins) | `results/pipeline/robustness/` |
+| Generalization | Does the idea carry to images? ResNet-18 on CIFAR-100, 90 -> 100 classes, seeds 0-2 | `results/pipeline/cifar100/` ([details](cifar100_feasibility/README.md)) |
 
-Results are under `outputs/experiment_suite/summary/`, with individual seed
-results, aggregate CSV/JSON tables and four plots. Each condition retains its
-active CWE mappings, incoming/replay IDs, training/validation history, selected
-checkpoint, per-example predictions and metrics. Matching completed conditions
-are verified and skipped; interrupted V0/V1 runs resume their own saved training
-state. See the documentation before changing settings or running the optional
-fixed incoming-training-volume control. Recall@5% is predefined as primary;
-zero-regression runs remain present with explicit null metrics.
-
-### Run the core experiment
-
-```bash
-# Download official NVD feeds (internet required) and prepare a random stratified split
-python -m scripts.prepare_data --stage download --years 2022 2023 2024 2025
-python -m scripts.prepare_data --stage prepare --input data/raw/cve.csv
-
-# Fine-tune the original 25-class classifier
-python -m scripts.train --stage old --output-dir outputs/old_cwe_seed42 --seed 42
-
-# Pre-update scores with FROZEN old encoder
-python -m scripts.evaluate --stage preupdate \
-  --model-dir outputs/old_cwe_seed42/best_model \
-  --output-dir outputs/preupdate_seed42
-
-# Fine-tune 25→47 with random replay (RCM is NOT used to select replay)
-python -m scripts.train --stage update \
-  --old-model-dir outputs/old_cwe_seed42/best_model \
-  --preupdate-csv outputs/preupdate_seed42/preupdate_scores.csv \
-  --output-dir outputs/update_seed42 \
-  --seed 42 --replay-fraction 0.05
-
-# Compare risk rankings against actual negative flips
-python -m scripts.evaluate --stage ranking \
-  --regressions outputs/update_seed42/old_test_regressions.csv \
-  --output-dir outputs/rq1_seed42
-```
-
-Training and frozen embedding extraction are substantial workloads. For a short local integration check see [docs/experiments.md](docs/experiments.md).
-
-### Optional analyses (existing CSV; generally no model training)
-
-```bash
-python -m scripts.analyze --experiment budget
-python -m scripts.analyze --experiment ablation
-python -m scripts.analyze --experiment mechanism
-# Diagnosis additionally loads the frozen original checkpoint to compute Top-3
-python -m scripts.analyze --experiment diagnosis
-```
-
-All stage-specific options can be appended to the same command (e.g., `--regressions`, `--manifest`, `--output-dir`, `--bootstrap`).
-
-### Research-question analyses
-
-| RQ | Owner | What it does | Docs |
-|---|---|---|---|
-| RQ1 APFD / RQ2 failure grouping | Ariful | APFD and budget recall for RCM, Softmax, A-only and random; CWE-taxonomy, culprit and dominant-destination analysis against chance baselines; seed-42 results in `results/ariful_seed42/` | [docs/rq2_apfd_analysis.md](docs/rq2_apfd_analysis.md) |
-| RQ3 sweeps | Felix | Update-seed, replay-fraction and incoming-class-count sweeps | [docs/rq3_sweeps.md](docs/rq3_sweeps.md) |
-| Final ranking robustness | Khalayli | Saved-artifact robustness of the frozen ranking across replay counts, strategies and seeds | [docs/final_ranking_robustness.md](docs/final_ranking_robustness.md) |
-| CIFAR-100 feasibility | Leo | Image-domain check of the same idea: ResNet-18 trained on 90 CIFAR-100 classes and extended to 100; tests whether feature-space or CLIP proximity to the new classes predicts negative flips beyond softmax margin, plus a risk-guided replay ablation. Self-contained, with its own requirements and `run_all.sh` | [cifar100_feasibility/README.md](cifar100_feasibility/README.md) |
-
-All analyses share one dataset split, one V0 model and one old-class test set. They differ in the update seed and, for the controlled suite, precision and batch size. See [docs/seeds_and_settings.md](docs/seeds_and_settings.md).
+RQ2 needs the MITRE CWE catalog XML at `data/raw/cwec.xml` (see [docs/reproduce.md](docs/reproduce.md)).
 
 ## Project layout
 
 ```text
-rcm/                  # Core library and reusable analysis functions
-  scoring.py          # RCM and negative flip definitions
-  data.py             # CVE preparation
-  nvd.py              # Public NVD extraction
-  update_data.py      # Replay and class mapping
-  evaluation.py       # Ranking metrics
-  analysis.py         # Optional budget/ablation/diagnostic/mechanism helpers
-  workflows/          # Internal stages, not the public command-line API
-scripts/
-  prepare_data.py     # --stage download|prepare
-  train.py            # --stage old|update
-  evaluate.py         # --stage preupdate|ranking
-  analyze.py          # --experiment budget|ablation|diagnosis|mechanism|seeds|replay|incoming
+configs/experiments.json   # every experiment: data, recipe, factors, budgets
+rcm/
+  pipeline/                # the one entry point: python -m rcm.pipeline <stage>
+    config.py              #   runs implied by the config
+    train.py               #   data, V0, scores, updates
+    methods.py, metrics.py #   rankings and metrics shared by every analysis
+    evaluate.py            #   every method x metric for every run
+    rq1.py rq2.py rq3.py robustness.py cifar100.py report.py
+  workflows/               # single training and scoring steps the pipeline calls
+  scoring.py data.py nvd.py update_data.py evaluation.py analysis.py
+cifar100_feasibility/      # Leo's CIFAR-100 code (run by the cifar100 stage)
+results/ariful_seed42/     # Ariful's original seed-42 RQ1/RQ2 export and the manual review ratings
 tests/
-  test_data.py
-  test_scoring.py
-  test_pipeline.py
-docs/experiments.md   # Reproduction contracts, detailed experiments and caveats
 ```
 
-The internal `rcm/workflows/` modules keep distinct training/inference stages isolated; collaborators should use the four documented commands. This avoids massive files while providing one simple public interface.
+Generated `data/`, `outputs/` and model checkpoints stay outside Git.
 
-## Pilot results (one update, seed 42)
-
-- **10,321** originally correct old-class tests, **818** negative flips.
-- RCM Recall@5% **48.41%** vs softmax-margin risk **36.92%**; RCM AP **0.635** vs **0.544**.
-- Softmax AUROC **0.927** vs RCM **0.882**; RCM is not consistently better at larger budgets.
-- **743/818** flips land in incoming classes; RCM predicted incoming destination Top-1 **50.47%**, Top-3 **76.99%** among those 743.
-- Follow-up sensitivity/diagnostic analyses identify CWE-class concentration and differing old→incoming versus old→old risk patterns.
-
-**Research limitations:** one update/seed; random stratified (not temporal) CVE split; potential near duplicates and feed revisions; unequal training/inference costs not yet modeled. Do not use the observed seed-42 flips to tune an improved ranking and then claim an unbiased test on that same update.
-
-## Collaboration and independent reproduction
-
-See [docs/experiments.md](docs/experiments.md) for the **minimal algorithm contract**, inputs/outputs, and a full-retraining comparison design. A teammate reimplementing RCM does **not** need to reproduce our four optional analyses. Comparing incremental fine-tuning with all-class retraining is a **different model-update condition**, not a code-only reimplementation.
-
-Generated `data/`, `outputs/`, and model checkpoints should stay outside Git. A clean branch is also available without modifying the experiment foundation.
+**Limitations:** a random stratified (not temporal) CVE split with some repeated descriptions across splits; one subset per incoming-class size; the factor sweeps use one seed; training cost is not modeled.
 
 ## Contributors and the role of AI assistance
 
-The research questions, the RCM method, the experiment design and each analysis were written by the team members, on their own branches: the RQ1/RQ2 analysis (`ariful-rq2-analysis`), the RQ3 sweeps (`felix`), the controlled experiment suite, advantage diagnostics and ranking robustness study (`final-ranking-robustness`), and Leo's CIFAR-100 feasibility experiment (`cifar100_feasibility/`, added unchanged from his export and committed under his name).
+The research questions, the RCM method, the experiment design and each analysis were written by the team members, on their own branches:
 
-Claude (an AI assistant), directed by the project lead, acted only as the **integrator and organizer**. It merged the contributors' branches into one, restored PRs #1–#3 after the revert, resolved conflicts, cleaned up docs and links, wrote the reproduction runbook (`scripts/reproduce.sh`, `docs/reproduce.md`) and Colab notebook, and ran the from-scratch reproduction. Commits it made carry a `Co-Authored-By: Claude` trailer, so its changes can be told apart from the team's in `git log`.
+| Contributor | Contribution | Now in |
+|---|---|---|
+| Haoyu Li | RCM method, data preparation, V0 and update training, scoring, RQ1 ranking and supplementary analyses | `rcm/`, `rcm/workflows/`, `rcm/pipeline/rq1.py` |
+| Md Ariful Hossain | RQ1 APFD, RQ2 taxonomy, culprit, dominant-destination and chance analyses, manual diagnostic review | `rcm/pipeline/rq2.py`, APFD in `metrics.py`, `results/ariful_seed42/` |
+| Felix | RQ3 seed, replay-fraction and incoming-class sweeps (seeds 0/21/42, subset sampling) | `rcm/pipeline/config.py`, `rq3.py` |
+| Sami | Training-strategy comparison, 3-class point, Extended RCM, hybrid rankings, ranking robustness | `strategies` in the config, `methods.py`, `robustness.py`, `rcm/workflows/score_old_margin.py` |
+| Leo | CIFAR-100 generalization experiment (added unchanged and committed under his name) | `cifar100_feasibility/`, `rcm/pipeline/cifar100.py` |
+
+Each contributor first wrote their analysis as separate scripts, with their own seeds and settings. To present one consistent experiment, those analyses were rewritten into the single pipeline above, with one config, one training recipe, one set of method names and one metrics module. The original scripts are kept in git history, not in `main`: Felix's sweeps on branch `felix`, Ariful's analysis on `ariful-rq2-analysis`, and Sami's controlled experiment suite, Colab notebooks and diagnostics on `khalayli/final-ranking-robustness` (Sami's suite also ran seeds 43-45 in bf16 on Colab; those runs are a cross-check, described in [docs/seeds_and_settings.md](docs/seeds_and_settings.md)).
+
+Claude (an AI assistant), directed by the project lead, acted only as the **integrator and organizer**. It merged the contributors' branches, resolved conflicts, ported their analyses into the shared pipeline without changing their definitions (and checked that the ported code reproduces their numbers), wrote the reproduction runbook and tests, and ran the reproduction. Commits it made carry a `Co-Authored-By: Claude` trailer, so its changes can be told apart from the team's in `git log`.

@@ -19,10 +19,4 @@ No simulated trial reached the observed count in either group. The exact expecte
 
 ## Reproduction
 
-Run from the repository root with numpy and pandas installed:
-
-```bash
-python scripts/analyze_class_dominant_chance.py --archive /path/to/RCM_Research_Contribution_Final.zip --output-dir /tmp/rq2_class_chance
-```
-
-The archive is the separately shared experimental export, not a model checkpoint. No model training or GPU is needed. The command produces summary, per-class detail, and raw permutation trials CSVs. The prior run archive must include the original exported dominant-destination table for the cross-check. The committed summary and details are sufficient to interpret the analysis. The independent human review is a separate follow-up and is not reported as complete in these results.
+Part of the `rq2` stage (`python -m rcm.pipeline rq2`), which writes the summary, per-class detail and raw permutation trials to `results/pipeline/rq2/`. No model training or GPU is needed. The committed tables in `results/ariful_seed42/followup/` are from Ariful's original export.

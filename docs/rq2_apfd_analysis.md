@@ -4,21 +4,13 @@ Contribution: Md Ariful Hossain — SOEN 6221. Analysis of the default CVE-to-CW
 
 ## Reproduce without a GPU
 
-The script is `scripts/analyze_rq2_apfd.py` and its tests are in `tests/test_analyze_rq2_apfd.py`. Python dependencies (numpy, pandas, scipy, matplotlib, pytest) are covered by `requirements.txt`, which includes `requirements-analysis.txt`.
-
-Extract the original `RCM_Research_Contribution_Final.zip` into a directory outside the repository (example: `../RCM_Research_Contribution_Final`). Use the exact exported data and CWE XML, not a fresh download. From the repository root:
+This analysis was first written as a standalone script by Ariful (branch `ariful-rq2-analysis`) and is now the `rq2` stage of the pipeline (`rcm/pipeline/rq2.py`), run on the base run's saved outputs:
 
 ```bash
-python -m scripts.analyze_rq2_apfd \
-  --regressions ../RCM_Research_Contribution_Final/outputs/update_seed42/old_test_regressions.csv \
-  --preupdate ../RCM_Research_Contribution_Final/outputs/preupdate_seed42/preupdate_scores.csv \
-  --data-dir ../RCM_Research_Contribution_Final/processed/cve_25_22 \
-  --cwe-xml ../RCM_Research_Contribution_Final/outputs/ariful_analysis/cwe_catalog.xml \
-  --output-dir ../RCM_Research_Contribution_Final/recomputed
-python -m pytest -q
+python -m rcm.pipeline rq2
 ```
 
-The standalone script requires neither torch nor the model weights to run. Do not overwrite the original export. Do not run Python with `-O` (input checks use assertions). It reproduces ten analysis CSVs and two figures, and generates analysis metadata. Random ranking uses seeds 0–999; permutation uses NumPy's default RNG, seed 42, 10,000 trials. Results are deterministic for these saved inputs and compatible library versions.
+It needs no GPU or model weights, only the base run (`outputs/update_seed42`, `outputs/preupdate_seed42`), the prepared data and the CWE catalog XML at `data/raw/cwec.xml`. Do not run Python with `-O` (input checks use assertions). Outputs go to `results/pipeline/rq2/`. Ranking metrics (APFD, recall at budget) for every method are reported by the `rq1` stage with the same definitions. The numbers below are from Ariful's original export (`results/ariful_seed42/`), which used an earlier data download; the pipeline recomputes them on the shared run.
 
 ## Cohort and training
 
@@ -63,7 +55,7 @@ Incoming flips have higher RCM than historical flips (U=50,453, p=1.7343e−17, 
 
 ## Verification and limitations
 
-- All ten exported analysis CSVs were reproduced numerically (rtol=1e-9, atol=1e-12), including all random and permutation trials. APFD was separately checked against the trapezoidal cumulative discovery curve. Model predictions were not regenerated; the analysis uses exported predictions. The team repository's 39 tests and four added APFD tests passed together (43 passed).
+- All ten exported analysis CSVs were reproduced numerically (rtol=1e-9, atol=1e-12), including all random and permutation trials. APFD was separately checked against the trapezoidal cumulative discovery curve. Model predictions were not regenerated; the analysis uses exported predictions. The APFD tests are kept in `tests/test_unified_pipeline.py`.
 - All three splits have unique CVE IDs and no cross-split CVE-ID intersection. Exact descriptions nonetheless recur across splits: 695 test rows (472 distinct descriptions) match a training description. This is a potential leakage / dependence concern; no deduplicated or temporal rerun was performed. Report this limitation, rather than treating the split as leakage-free.
 - One seed and one update; no generalization to additional seeds, updates or tasks is claimed. NVD snapshot may differ from other team runs. The permutation and rank tests are descriptive/conditional and may overstate evidence if samples are dependent; multiple comparisons were not adjusted.
 - Manual review of approximately 30 CVEs per category, independent adjudication, exact centroid-to-centroid comparison, incoming Top-3 on this run, and causal interventions remain open. This export contains only Top-1 culprit predictions, not the full centroid matrix.

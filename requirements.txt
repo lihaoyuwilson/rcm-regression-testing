@@ -1,10 +1,6 @@
-numpy>=2.0,<3
+# Full pipeline: training and scoring need PyTorch and Transformers.
+-r requirements-analysis.txt
 torch>=2.6
 transformers>=4.47,<5
 accelerate>=1.0
-scipy>=1.10
-matplotlib>=3.7
-pytest>=8,<10
-
-# The default test suite also exercises artifact-only diagnostics.
--r requirements-analysis.txt
+# The CIFAR-100 stage also needs cifar100_feasibility/requirements.txt.

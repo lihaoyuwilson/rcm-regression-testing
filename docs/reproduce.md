@@ -1,66 +1,62 @@
-# Reproduce every result from scratch
+# Reproduce every result
 
-This runbook regenerates every result in the repository from a fresh clone. `scripts/reproduce.sh` runs it in stages, so you can stop after any stage, check the numbers, and resume later. Every training step skips work that has already finished.
+One command regenerates every result in the report from a fresh clone. Each stage skips work that is already finished, so you can stop at any point, check the numbers, and resume.
 
 ```bash
 git clone https://github.com/lihaoyuwilson/rcm-regression-testing.git && cd rcm-regression-testing
 python3.11 -m venv .venv && source .venv/bin/activate
-python -m pip install -r requirements.txt        # includes requirements-analysis.txt
-bash scripts/reproduce.sh check                   # CPU, ~3 minutes
+python -m pip install -r requirements.txt
+python -m pytest -q                      # CPU, seconds
+python -m rcm.pipeline plan              # what will be trained
+python -m rcm.pipeline all               # everything except CIFAR-100
+python -m rcm.pipeline cifar100 report   # optional: Leo's generalization experiment
 ```
 
-## Running on a Mac
-
-- Use Python 3.11 in a fresh clone, not an existing working folder, so old `outputs/` don't get mixed in.
-- `check`, `data`, `rq12`, `robust`, `consistency` and `collect` run fine on a Mac CPU.
-- `core` and `rq3` train on Apple's MPS GPU automatically, but slowly.
-- For `suite`, use the fp32 config, because the suite only allows bf16 on CUDA: `SUITE_CONFIG=configs/experiment_reproduce_mps.json bash scripts/reproduce.sh suite`. It keeps the same effective batch of 32. Expect it to take far longer than the roughly 3 GPU-hours it took on a CUDA GPU in bf16; a Colab GPU is the practical choice for this stage.
-- To reuse a dataset you already downloaded, copy `data/raw/cve.csv` and `data/processed/cve_25_22/` into the new clone before running `data`; it will freeze those files instead of downloading.
-
-## One dataset, one model, one test set
-
-The final results come from a single run of this runbook. Every stage shares the same inputs, so every number in the report describes the same test set:
-
-- **One dataset.** The `data` stage downloads NVD once, prepares the 25→22 split once, and records SHA-256 checksums in `results/reproduced/data_checksums.txt`. Rerunning it never downloads again; it verifies the files against those checksums and stops if anything changed. The live NVD feeds change over time, so keep `data/raw/cve.csv` and `data/processed/cve_25_22/` (for example on the team Drive) for as long as the results need to be checked.
-- **One original model (V0).** The `core` stage trains V0 once. Felix's sweeps reuse it, and the suite reuses it through `configs/experiment_reproduce.json` (`prepared_data_dir` and `v0_checkpoint`), so the suite does not download or split its own data.
-- **One test set, checked.** The `consistency` stage reads the old-class test IDs from every update the runbook trained (core, extra seeds, replay and incoming sweeps, all 18 suite runs) and fails if any run differs from the frozen split.
-
-Earlier team results came from separate downloads (for example 11,345 vs 11,339 old-class test cases), so they are superseded by this run, not compared against it.
-
-Analyses that read saved predictions give identical numbers from identical inputs; the scripts re-check this themselves. Retraining is not bit-identical on a GPU, so a second full rerun will differ slightly in the trained models.
+`bash scripts/reproduce.sh` (add `cifar100` to include it) runs the same commands. Results go to `results/pipeline/`; `SUMMARY.md` collects every section and `environment.json` records the commit, library versions and GPU.
 
 ## Stages
 
-| Stage | Hardware | Produces | Author |
-|---|---|---|---|
-| `check` | CPU, minutes | 126 unit tests; synthetic end-to-end demos of the suite, advantage diagnostics and robustness study; RQ2 manual-review summary recomputed and compared with the committed table | everyone |
-| `data` | CPU, network | The one frozen `data/raw/cve.csv` and `data/processed/cve_25_22/`, with checksums | core |
-| `core` | GPU | V0, frozen pre-update scores, seed-42 25→47 update, RQ1 ranking (`outputs/rq1_seed42`), budget/ablation/mechanism/diagnosis analyses | core |
-| `rq12` | CPU | RQ1 APFD and RQ2 taxonomy, culprit, dominant destination, triage, class-level chance baselines (`outputs/rq12_seed42`) | Ariful |
-| `rq3` | GPU, then CPU | Seed comparison on update seeds 0/21/42; on seed 42: replay sweep 1/2.5/5/10%, incoming sweep 3/5/8/10/15/18 classes, training strategies (replay, full data, fresh) at 22 classes; comparison tables and figures | Felix, with Sami's extra conditions |
-| `suite` | GPU | 18 controlled conditions: 3/5/8/22 incoming classes × replay, plus full-data continuation and fresh training at 22, seeds 43/44/45 (`outputs/experiment_suite`) | Sami |
-| `robust` | CPU | Advantage diagnostics, RCM variants, final ranking robustness, all read from the suite folder | Sami |
-| `consistency` | CPU | Confirms every trained update used the same old-class test set | everyone |
-| `collect` | CPU | Small CSV/JSON/PNG/MD outputs copied to `results/reproduced/`, plus `environment.json` (commit, versions, GPU) | everyone |
+Run `python -m rcm.pipeline <stage> [<stage> ...]`. `all` runs them in this order.
 
-Run them one at a time (`bash scripts/reproduce.sh core`) or all at once (`bash scripts/reproduce.sh all`). The order matters: `rq12` and `rq3` need `core`; `suite` needs `data` and `core`; `robust` needs `suite`; run `consistency` after the training stages.
+| Stage | Hardware | Produces |
+|---|---|---|
+| `data` | CPU, network | `data/raw/cve.csv` and the frozen split `data/processed/cve_25_22/`, with checksums in `results/pipeline/data_checksums.txt` |
+| `v0` | GPU | `outputs/old_cwe_seed42/` (25 classes) |
+| `scores` | GPU | `outputs/preupdate_seed42/`: A, B, C, RCM, Extended RCM's old margin, Softmax margin for every test |
+| `updates` | GPU | The 14 update runs (`plan` lists them). Class-subset runs also score their own pre-update RCM |
+| `evaluate` | CPU | `<run>/rankings.csv`: every method x metric for each finished run. Fails if runs do not share one old-class test set and V0 predictions |
+| `rq1` | CPU (diagnosis loads V0) | `results/pipeline/rq1/`; `--no-supplementary` skips the budget/ablation/mechanism/diagnosis analyses |
+| `rq2` | CPU | `results/pipeline/rq2/` |
+| `rq3` | CPU | `results/pipeline/rq3/` |
+| `robustness` | CPU | `results/pipeline/robustness/` |
+| `cifar100` | GPU | `results/pipeline/cifar100/`, from `cifar100_feasibility/` for seeds 0, 1, 2 (install `cifar100_feasibility/requirements.txt` first) |
+| `report` | CPU | `results/pipeline/SUMMARY.md`, `environment.json` |
 
-### Notes per stage
+`evaluate`, the analyses and `report` read only saved outputs, so they can be re-run at any time and include whatever runs have finished.
 
-- **`core`** uses the repository defaults (fp32, batch 8, gradient accumulation 2, three epochs, seed 42), which match Ariful's documented run.
-- **`rq12`** needs the MITRE CWE catalog XML. Ariful used CWE 5.0 (2026-10-28), SHA-256 `47165a9593def89c69b9ef50c34d99ac68db55df8373613e85e9cc9ceecefb1d`. Download it from the MITRE CWE site and point `CWE_XML=/path/to/cwec.xml` at it; check the hash with `sha256sum` before trusting a comparison. The class-chance script only reads a zip with a fixed layout, so the stage builds that zip from the core outputs.
-- **`rq3`** trains 2 extra seeds, 3 extra replay fractions and 5 subset updates (each subset also re-scores its own pre-update RCM). This is the most GPU time of any stage outside the suite.
-- **`suite`** uses `configs/experiment_reproduce.json`: bf16, batch 32, which matches the step counts in Sami's summary (1,041 optimizer steps for 33,282 examples) and the name of their output folder (`rcm-all-bf16-b32-v1`). Ask Sami for their `resolved_config.json` to confirm every setting. Based on `runtime_seconds` in their summary, the 18 updates took about 3 GPU-hours in bf16, most of it the three fresh-training runs. bf16 needs a CUDA GPU. Smoke-test the same machinery first with `check`.
-- **`robust`** writes to `outputs/experiment_suite/diagnostics/`. Read tables only from an attempt whose `validation.json` says `complete`.
+## One dataset, one model, one test set
 
-## Previous results, for context only
+- **One dataset.** `data` downloads NVD once and records checksums. Re-running never downloads again; it checks the files against the recorded checksums and stops if anything changed. The live NVD feeds change over time, so keep `data/raw/cve.csv` and `data/processed/cve_25_22/` (for example on the team Drive) for as long as the results need to be checked. To reuse a dataset you already downloaded, copy those two paths into the new clone before running `data`.
+- **One original model (V0).** Trained once; every update starts from it, except fresh training, which starts from pretrained CySecBERT.
+- **One test set, checked.** `evaluate` compares the old-class test IDs, labels and V0 predictions of every run and fails on any difference.
 
-These came from earlier runs on different data downloads. They show roughly what to expect, not targets to match.
+Analyses that read saved predictions give identical numbers from identical inputs. Retraining is not bit-identical on a GPU, so a second full rerun will differ slightly.
 
-- Core seed-42 (Ariful): APFD RCM 82.15% vs Softmax 87.84%; Recall@5% RCM 46.01% vs Softmax 37.91%; RQ2 exact-culprit Top-1 46.90% vs 6.60% permutation null.
-- Suite c22 replay (Sami): Recall@5% RCM about 45–47% vs Softmax about 35–37% across seeds 43/44/45.
-- RCM variants (Sami): original RCM + Softmax Recall@5% 42.56 / 67.93 / 58.17% for replay / full data / fresh training.
-- RQ3 (Felix): Kendall τ-b 0.60 between mean pre-update RCM and flip rate across five incoming candidates.
+## Notes
+
+- **Run folders.** Runs keep the folder names used during the project (`outputs/update_seed42`, `outputs/update_seed42_replay_1pct`, `outputs/incoming_3_subsetseed42_1/update`, `outputs/update_seed42_full_data`, ...), so finished runs are reused rather than retrained.
+- **RQ2** needs the MITRE CWE catalog XML at `data/raw/cwec.xml` (path set in the config). Ariful used CWE 5.0 (2026-10-28), SHA-256 `47165a9593def89c69b9ef50c34d99ac68db55df8373613e85e9cc9ceecefb1d`; check the hash with `sha256sum` before comparing numbers.
+- **Mac.** Training uses Apple's MPS GPU automatically; it is slower than CUDA. Everything else runs on the CPU.
+- **Time.** On a single GPU, V0 and each 5%-replay update take minutes to tens of minutes; full-data continuation and fresh training (10 epochs on all data) take the longest.
+- **Changing the experiment.** Edit `configs/experiments.json` (factor levels, recipe, budgets) or pass `--config other.json`. Each factor varies alone around the `base` cell.
+
+## Earlier results, for context only
+
+These came from the contributors' separate scripts, on earlier data downloads and settings. They show roughly what to expect, not targets to match.
+
+- Ariful, seed 42: APFD RCM 82.15% vs Softmax 87.84%; Recall@5% RCM 46.01% vs Softmax 37.91%; RQ2 exact-culprit Top-1 46.90% vs 6.60% permutation null.
+- Sami's suite, 22 classes with replay, seeds 43-45 (bf16): Recall@5% RCM about 45-47% vs Softmax about 35-37%.
+- Felix: Kendall tau-b 0.60 between mean pre-update RCM and flip rate across five incoming-class candidates.
 
 ## Not covered
 

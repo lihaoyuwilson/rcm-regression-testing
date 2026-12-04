@@ -1,10 +1,10 @@
 """Fine-tune a 25-class CySecBERT baseline on prepared CVE records.
 
 Smoke example:
-  python -m scripts.train_old_cwe --max-train-samples 200 --max-val-samples 100 --max-steps 10 --output-dir outputs/old_smoke
+  python -m rcm.workflows.train_old_cwe --max-train-samples 200 --max-val-samples 100 --max-steps 10 --output-dir outputs/old_smoke
 
 Full run:
-  python -m scripts.train_old_cwe --output-dir outputs/old_cwe_seed42
+  python -m rcm.workflows.train_old_cwe --output-dir outputs/old_cwe_seed42
 """
 from __future__ import annotations
 

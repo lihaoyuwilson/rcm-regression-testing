@@ -4,10 +4,10 @@ Runs a *standard fixed model update*. RCM is not used to select replay data,
 so observed negative flips are independent of the proposed risk ranking.
 
 Smoke:
- python -m scripts.update_cwe --max-new-samples 200 --max-replay-samples 100 --max-steps 10 --output-dir outputs/update_smoke
+ python -m rcm.workflows.update_cwe --max-new-samples 200 --max-replay-samples 100 --max-steps 10 --output-dir outputs/update_smoke
 
 Full:
- caffeinate -i python -m scripts.update_cwe --output-dir outputs/update_seed42
+ caffeinate -i python -m rcm.workflows.update_cwe --output-dir outputs/update_seed42
 """
 from __future__ import annotations
 

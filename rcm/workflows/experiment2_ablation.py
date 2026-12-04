@@ -1,6 +1,6 @@
 """Experiment 2: RCM-vs-softmax class ablation and paired confidence intervals.
 
-python -m scripts.experiment2_ablation
+python -m rcm.workflows.experiment2_ablation
 """
 from __future__ import annotations
 
