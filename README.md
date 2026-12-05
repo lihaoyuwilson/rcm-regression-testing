@@ -22,7 +22,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 
 python -m rcm.pipeline plan     # the 14 update runs and which are finished
-python -m rcm.pipeline all      # data -> V0 -> scores -> updates -> evaluate -> RQ1-RQ3 -> robustness -> report
+python -m rcm.pipeline all      # data -> V0 -> scores -> updates -> evaluate -> RQ1 -> RQ2 -> RQ3 -> report
 ```
 
 `bash scripts/reproduce.sh` does the same. Every stage skips finished work, so it can be stopped and resumed. Results go to `results/pipeline/` (`SUMMARY.md` collects them). Step-by-step instructions, run times and the Mac notes are in [docs/reproduce.md](docs/reproduce.md).
@@ -34,8 +34,8 @@ python -m rcm.pipeline all      # data -> V0 -> scores -> updates -> evaluate ->
 | `scores` | Frozen pre-update scores for every method |
 | `updates` | Trains every update run in the config |
 | `evaluate` | Every method and metric on every finished run, on one shared test cohort (checked) |
-| `rq1`, `rq2`, `rq3`, `robustness` | The analyses below |
-| `cifar100` | Leo's image-domain generalization experiment |
+| `rq1`, `rq2`, `rq3` | The analyses below (`rq3` includes robustness across all runs) |
+| `cifar100` | Leo's image-domain experiment, part of RQ3 (run `rq3` again after it) |
 | `report` | `results/pipeline/SUMMARY.md` and `environment.json` |
 
 ### Experiment design
@@ -75,9 +75,7 @@ Defined once in [`rcm/pipeline/metrics.py`](rcm/pipeline/metrics.py), on tests V
 |---|---|---|
 | RQ1 | Does RCM find negative flips earlier than the baselines? Seed-42 base run, every method and metric, discovery curves; repeated over seeds 0/21/42; budget, ablation, mechanism and diagnosis analyses | `results/pipeline/rq1/` |
 | RQ2 | Can V0 tell where a flip will go and why? CWE-taxonomy relation of flips, predicted-culprit accuracy, dominant destinations against chance baselines, high-RCM triage, and the two-reviewer manual check | `results/pipeline/rq2/` ([details](docs/rq2_apfd_analysis.md)) |
-| RQ3 | How do update conditions change flips and the rankings? Replay fraction, number of incoming classes, training strategy | `results/pipeline/rq3/` |
-| Robustness | Paired method differences over all 14 runs (mean, median, wins) | `results/pipeline/robustness/` |
-| Generalization | Does the idea carry to images? ResNet-18 on CIFAR-100, 90 -> 100 classes, seeds 0-2 | `results/pipeline/cifar100/` ([details](cifar100_feasibility/README.md)) |
+| RQ3 | Are the findings robust and do they generalize? (a) How replay fraction, number of incoming classes and training strategy change flips and the rankings; (b) robustness: paired method differences over all 14 runs (mean, median, wins); (c) generalization: ResNet-18 on CIFAR-100, 90 -> 100 classes, seeds 0-2 | `results/pipeline/rq3/` (`robustness/`, `generalization_cifar100/`; [CIFAR details](cifar100_feasibility/README.md)) |
 
 RQ2 needs the MITRE CWE catalog XML at `data/raw/cwec.xml` (see [docs/reproduce.md](docs/reproduce.md)).
 
@@ -91,7 +89,7 @@ rcm/
     train.py               #   data, V0, scores, updates
     methods.py, metrics.py #   rankings and metrics shared by every analysis
     evaluate.py            #   every method x metric for every run
-    rq1.py rq2.py rq3.py robustness.py cifar100.py report.py
+    rq1.py rq2.py rq3.py (+ robustness.py, cifar100.py) report.py
   workflows/               # single training and scoring steps the pipeline calls
   scoring.py data.py nvd.py update_data.py evaluation.py analysis.py
 cifar100_feasibility/      # Leo's CIFAR-100 code (run by the cifar100 stage)

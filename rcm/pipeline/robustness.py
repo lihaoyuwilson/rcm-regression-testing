@@ -25,7 +25,7 @@ def describe(run):
 
 
 def run(cfg, results):
-    out = Path(cfg["results"]) / "robustness"
+    out = Path(cfg["results"]) / "rq3" / "robustness"
     per_run, summary = [], []
     for a, b in PAIRS:
         for run_spec, result in results.values():
@@ -45,11 +45,12 @@ def run(cfg, results):
         summary.append(row)
     write_csv(out / "paired_differences.csv", per_run)
     write_csv(out / "summary.csv", summary)
-    lines = ["# Robustness across runs", "",
+    lines = ["## Robustness: method differences across all runs", "",
+             f"Paired differences on each of the {len(results)} runs (seeds 0/21/42 and every seed-42 condition); wins = runs where the first method is better.", "",
              "| Comparison | Runs | Recall@5% diff (mean) | wins | APFD diff (mean) | wins | AUROC diff (mean) | wins |",
              "|---|---|---|---|---|---|---|---|"]
     for r in summary:
         lines.append(f"| {r['comparison']} | {r['runs']} | {r['recall_at_5pct_mean']:+.1%} | {r['recall_at_5pct_wins']} "
                      f"| {r['apfd_mean']:+.3f} | {r['apfd_wins']} | {r['auroc_mean']:+.3f} | {r['auroc_wins']} |")
     (out / "README.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    return lines

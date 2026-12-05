@@ -1,8 +1,9 @@
-"""Generalization: Leo's CIFAR-100 experiment (ResNet-18, 90 -> 100 classes).
+"""RQ3 generalization: Leo's CIFAR-100 experiment (ResNet-18, 90 -> 100 classes).
 
 A different domain and model, so it keeps its own code in cifar100_feasibility/.
 This stage runs its phases for seeds 0, 1, 2 (skipping finished seeds) with the current Python and copies
-the summary and per-seed results into results/.
+the summary and per-seed results into results/pipeline/rq3/generalization_cifar100/,
+then refreshes the RQ3 README if the update runs have been evaluated.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ def run(cfg, seeds=SEEDS):
             subprocess.run([sys.executable, f"src/{script}", "--seed", str(seed), *extra], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "src/analyze.py", "--aggregate", "--seeds", ",".join(map(str, seeds))],
                    cwd=ROOT, check=True)
-    out = Path(cfg["results"]) / "cifar100"
+    out = Path(cfg["results"]) / "rq3" / "generalization_cifar100"
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "outputs" / "summary.md", out / "README.md")
     for seed in seeds:

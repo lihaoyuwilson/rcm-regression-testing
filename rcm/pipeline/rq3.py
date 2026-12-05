@@ -38,7 +38,7 @@ def change_level_correlation(results):
 
 def run(cfg, results):
     out = Path(cfg["results"]) / "rq3"
-    text = ["# RQ3: update conditions", ""]
+    text = ["# RQ3: robustness to update conditions and generalization", ""]
     for factor, (xlabel, title) in FACTORS.items():
         order = levels(cfg, factor)
         rows = long_rows(results, factor)
@@ -52,5 +52,10 @@ def run(cfg, results):
     (out / "incoming_change_correlation.json").write_text(json.dumps(correlation, indent=2) + "\n")
     text += ["Mean pre-update RCM vs flip rate across incoming-class runs: "
              f"Kendall tau-b = {correlation['tau_b']}, p = {correlation['p_value']} ({correlation['runs']} runs)", ""]
+    from . import robustness
+    text += robustness.run(cfg, results) + [""]
+    gen = out / "generalization_cifar100" / "README.md"
+    if gen.is_file():
+        text += ["## Generalization: CIFAR-100 (Leo)", "", gen.read_text().replace("\n# ", "\n### ").replace("# ", "### ", 1)]
     (out / "README.md").write_text("\n".join(text) + "\n")
     print("\n".join(text))

@@ -6,8 +6,8 @@
   python -m rcm.pipeline scores        # frozen pre-update scores (RCM, Extended RCM, Softmax margin)
   python -m rcm.pipeline updates       # every update run in configs/experiments.json
   python -m rcm.pipeline evaluate      # every method x metric for every finished run
-  python -m rcm.pipeline rq1|rq2|rq3|robustness
-  python -m rcm.pipeline cifar100      # generalization experiment (separate model and data)
+  python -m rcm.pipeline rq1|rq2|rq3    # rq3 includes robustness across all runs
+  python -m rcm.pipeline cifar100      # RQ3 generalization (separate model and data); run rq3 after it
   python -m rcm.pipeline report        # results/pipeline/SUMMARY.md
   python -m rcm.pipeline all           # data .. report (without cifar100)
 
@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import argparse
 
-from . import config, evaluate, robustness, rq1, rq2, rq3, report, train
+from . import config, evaluate, rq1, rq2, rq3, report, train
 
-ANALYSES = {"rq1", "rq2", "rq3", "robustness"}
-ALL = ["data", "v0", "scores", "updates", "evaluate", "rq1", "rq2", "rq3", "robustness", "report"]
+ANALYSES = {"rq1", "rq2", "rq3"}
+ALL = ["data", "v0", "scores", "updates", "evaluate", "rq1", "rq2", "rq3", "report"]
 
 
 def main(argv=None):
@@ -54,8 +54,6 @@ def main(argv=None):
                 rq2.run(cfg, results)
             elif stage == "rq3":
                 rq3.run(cfg, results)
-            elif stage == "robustness":
-                robustness.run(cfg, results)
         elif stage == "cifar100":
             from . import cifar100
             cifar100.run(cfg)

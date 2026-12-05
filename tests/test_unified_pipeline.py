@@ -160,10 +160,9 @@ def test_evaluate_rejects_inconsistent_flips(finished):
 
 
 def test_rq3_and_robustness_reports(finished):
-    from rcm.pipeline import evaluate, robustness, rq3
+    from rcm.pipeline import evaluate, rq3
     results = evaluate.evaluate_all(finished)
     rq3.run(finished, results)
-    robustness.run(finished, results)
     out = config.Path(finished["results"])
     for factor, n in (("replay_fraction", 4), ("incoming", 7), ("strategy", 3)):
         summary = list(csv.DictReader((out / "rq3" / f"{factor}_summary.csv").open()))
@@ -171,8 +170,9 @@ def test_rq3_and_robustness_reports(finished):
         assert (out / "rq3" / f"{factor}.png").is_file()
     corr = json.loads((out / "rq3" / "incoming_change_correlation.json").read_text())
     assert corr["runs"] == 7 and not math.isnan(corr["tau_b"])
-    rows = list(csv.DictReader((out / "robustness" / "summary.csv").open()))
+    rows = list(csv.DictReader((out / "rq3" / "robustness" / "summary.csv").open()))
     assert {r["runs"] for r in rows} == {"14"}
+    assert "## Robustness" in (out / "rq3" / "README.md").read_text()
 
 
 def test_cli_plan_runs_without_data(tmp_path, monkeypatch, capsys):
