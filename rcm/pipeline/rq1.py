@@ -68,6 +68,47 @@ def culprit_summary(run_data, manifest):
             "culprit_top1_accuracy": float(np.mean(culprit[into_new] == updated[into_new])) if into_new.any() else None}
 
 
+def supplementary_section(out):
+    """Markdown for the budget, ablation and diagnosis analyses, from their saved outputs."""
+    import csv as _csv
+    sup = Path(out) / "supplementary"
+    pct = lambda v: f"{100 * float(v):.1f}%"
+    lines = []
+    path = sup / "budget" / "budget_checkpoints.csv"
+    if path.is_file():
+        rows = list(_csv.DictReader(path.open()))
+        lines += ["## Supplementary: recall by budget (seed 42)", "",
+                  "| Budget | Tests | RCM | Softmax margin | Incoming similarity | Random |", "|---|---|---|---|---|---|"]
+        lines += [f"| {r['budget_pct']}% | {r['tests_run']} | {pct(r['rcm_recall'])} | {pct(r['softmax_margin_risk_recall'])} | "
+                  f"{pct(r['incoming_similarity_recall'])} | {pct(r['random_recall'])} |" for r in rows]
+        lines.append("")
+    path = sup / "ablation" / "ablation_comparison.csv"
+    if path.is_file():
+        rows = list(_csv.DictReader(path.open()))
+        lines += ["## Supplementary: removing the two largest flip classes (paired bootstrap 95% CI)", "",
+                  "| Condition | Flips | RCM - Softmax Recall@5% | RCM - Softmax AUROC |", "|---|---|---|---|"]
+        for r in rows:
+            ci = lambda k: (f" [{100 * float(r[f'delta_{k}_ci_lower']):+.1f}, {100 * float(r[f'delta_{k}_ci_upper']):+.1f}]"
+                            if f"delta_{k}_ci_lower" in r else "")
+            ci_auc = (f" [{float(r['delta_auroc_ci_lower']):+.3f}, {float(r['delta_auroc_ci_upper']):+.3f}]"
+                      if "delta_auroc_ci_lower" in r else "")
+            lines.append(f"| {r['condition'].replace('_', ' ')} | {r['negative_flips']} | "
+                         f"{100 * float(r['delta_recall_at_5pct']):+.1f} pp{ci('recall_at_5pct')} | "
+                         f"{float(r['delta_auroc']):+.3f}{ci_auc} |")
+        lines.append("")
+    path = sup / "diagnosis" / "diagnosis_summary.json"
+    if path.is_file():
+        d = json.loads(path.read_text())["destination_evaluation"]
+        k = d["k"]
+        lines += ["## Supplementary: does RCM's closest incoming class name the destination?", "",
+                  f"On {d['n_incoming_destination_flips']} flips into incoming classes:", "",
+                  f"| Predictor | Top-1 | Top-{k} |", "|---|---|---|",
+                  f"| RCM (closest incoming centroids) | **{pct(d['rcm_top1_accuracy'])}** | **{pct(d['rcm_topk_accuracy'])}** |",
+                  f"| Most frequent incoming classes in training | {pct(d['training_frequency_top1_accuracy'])} | {pct(d['training_frequency_topk_accuracy'])} |",
+                  f"| Uniform random | {pct(d['uniform_random_expected_top1'])} | {pct(d['uniform_random_expected_topk'])} |", ""]
+    return lines
+
+
 def run(cfg, results, supplementary=True):
     out = Path(cfg["results"]) / "rq1"
     out.mkdir(parents=True, exist_ok=True)
@@ -112,3 +153,7 @@ def run(cfg, results, supplementary=True):
             else:
                 args += ["--manifest", Path(cfg["data"]["prepared_dir"]) / "manifest.json"]
             subprocess.run([sys.executable, "-m", module, *map(str, args)], check=True)
+    extra = supplementary_section(out)
+    if extra:
+        (out / "README.md").write_text("\n".join(text + extra) + "\n")
+        print("\n".join(extra))

@@ -220,3 +220,26 @@ def test_rq2_readme_from_saved_tables(tmp_path):
     write_readme(tmp_path)
     text = (tmp_path / "README.md").read_text()
     assert "**46.9%**" in text and "**10/25 (40.0%)**" in text and "| Overall | 30 | 2 |" in text
+
+
+def test_rq1_supplementary_section(tmp_path):
+    from rcm.pipeline.rq1 import supplementary_section
+    sup = tmp_path / "supplementary"
+    (sup / "budget").mkdir(parents=True)
+    (sup / "budget" / "budget_checkpoints.csv").write_text(
+        "budget_pct,tests_run,rcm_recall,softmax_margin_risk_recall,incoming_similarity_recall,random_recall\n"
+        "5,517,0.442,0.363,0.24,0.05\n")
+    (sup / "ablation").mkdir()
+    (sup / "ablation" / "ablation_comparison.csv").write_text(
+        "condition,negative_flips,delta_recall_at_5pct,delta_auroc,delta_recall_at_5pct_ci_lower,"
+        "delta_recall_at_5pct_ci_upper,delta_auroc_ci_lower,delta_auroc_ci_upper\n"
+        "all_classes,867,0.078,-0.07,0.049,0.104,-0.08,-0.06\n")
+    (sup / "diagnosis").mkdir()
+    (sup / "diagnosis" / "diagnosis_summary.json").write_text(json.dumps({"destination_evaluation": {
+        "n_incoming_destination_flips": 775, "k": 3, "rcm_top1_accuracy": .494, "rcm_topk_accuracy": .766,
+        "training_frequency_top1_accuracy": .166, "training_frequency_topk_accuracy": .357,
+        "uniform_random_expected_top1": 1 / 22, "uniform_random_expected_topk": 3 / 22}}))
+    text = "\n".join(supplementary_section(tmp_path))
+    assert "| 5% | 517 | 44.2% | 36.3%" in text
+    assert "+7.8 pp [+4.9, +10.4]" in text
+    assert "**49.4%** | **76.6%**" in text
