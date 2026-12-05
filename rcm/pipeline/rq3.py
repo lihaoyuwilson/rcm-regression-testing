@@ -36,6 +36,32 @@ def change_level_correlation(results):
             "points": [dict(incoming=p[0], mean_rcm=p[1], flip_rate=p[2]) for p in points]}
 
 
+def bootstrap_section(cfg, results, out):
+    """Paired bootstrap 95% CIs of the key method differences, for every run."""
+    from .robustness import describe
+    from .uncertainty import paired_bootstrap
+    settings = cfg.get("evaluation", {}).get("bootstrap", {"replicates": 1000, "seed": 3407})
+    rows = []
+    for run_spec, result in results.values():
+        for row in paired_bootstrap(result["run"], settings["replicates"], settings["seed"]):
+            rows.append({"run": describe(run_spec), **row})
+    write_csv(out / "bootstrap_ci.csv", rows)
+    if not rows:
+        return []
+    cell = lambda r, k, scale, fmt: (f"{scale * r[k]:{fmt}} [{scale * r[k + '_ci_lower']:{fmt}}, "
+                                     f"{scale * r[k + '_ci_upper']:{fmt}}]" + ("" if r[k + "_excludes_zero"] else " ns"))
+    lines = ["## Uncertainty: paired bootstrap 95% confidence intervals per run", "",
+             f"Each run's eligible tests resampled with replacement {settings['replicates']} times (seed "
+             f"{settings['seed']}); both methods are scored on the same resample. Recall@5% in percentage points. "
+             "ns = the interval includes 0. These intervals cover test-set sampling only, not training randomness.", ""]
+    for comparison in dict.fromkeys(r["comparison"] for r in rows):
+        lines += [f"**{comparison}**", "", "| Run | Recall@5% (pp) | APFD | AUROC |", "|---|---|---|---|"]
+        lines += [f"| {r['run']} | {cell(r, 'recall_at_5pct', 100, '+.1f')} | {cell(r, 'apfd', 1, '+.3f')} | "
+                  f"{cell(r, 'auroc', 1, '+.3f')} |" for r in rows if r["comparison"] == comparison]
+        lines.append("")
+    return lines
+
+
 def run(cfg, results):
     out = Path(cfg["results"]) / "rq3"
     text = ["# RQ3: robustness to update conditions and generalization", ""]
@@ -54,6 +80,7 @@ def run(cfg, results):
              f"Kendall tau-b = {correlation['tau_b']}, p = {correlation['p_value']} ({correlation['runs']} runs)", ""]
     from . import robustness
     text += robustness.run(cfg, results) + [""]
+    text += bootstrap_section(cfg, results, out)
     gen = out / "generalization_cifar100" / "README.md"
     if gen.is_file():
         text += ["## Generalization: CIFAR-100 (Leo)", "", gen.read_text().replace("\n# ", "\n### ").replace("# ", "### ", 1)]

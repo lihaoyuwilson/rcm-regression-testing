@@ -172,7 +172,11 @@ def test_rq3_and_robustness_reports(finished):
     assert corr["runs"] == 7 and not math.isnan(corr["tau_b"])
     rows = list(csv.DictReader((out / "rq3" / "robustness" / "summary.csv").open()))
     assert {r["runs"] for r in rows} == {"14"}
-    assert "## Robustness" in (out / "rq3" / "README.md").read_text()
+    text = (out / "rq3" / "README.md").read_text()
+    assert "## Robustness" in text and "## Uncertainty: paired bootstrap" in text
+    ci = list(csv.DictReader((out / "rq3" / "bootstrap_ci.csv").open()))
+    assert len(ci) == 14 * 3
+    assert all(float(r["recall_at_5pct_ci_lower"]) <= float(r["recall_at_5pct_ci_upper"]) for r in ci)
 
 
 def test_cli_plan_runs_without_data(tmp_path, monkeypatch, capsys):
@@ -243,3 +247,27 @@ def test_rq1_supplementary_section(tmp_path):
     assert "| 5% | 517 | 44.2% | 36.3%" in text
     assert "+7.8 pp [+4.9, +10.4]" in text
     assert "**49.4%** | **76.6%**" in text
+
+
+def test_bootstrap_point_estimates_match_metrics():
+    from rcm.pipeline.uncertainty import paired_bootstrap
+    rng = np.random.default_rng(3)
+    n = 2000
+    ids = [f"CVE-{i:05d}" for i in range(n)]
+    y = (rng.random(n) < 0.1).astype(int)
+    scores = methods.method_scores(ids, rng.random(n) + y * .4, rng.random(n) + y * .6, rng.random(n), rng.random(n))
+    rows = paired_bootstrap(dict(flips=y, ids=ids, scores=scores), replicates=200)
+    row = next(r for r in rows if r["comparison"] == "RCM minus Softmax margin")
+    a, b = (ranking_metrics(y, scores[m], ids) for m in ("rcm", "softmax_margin"))
+    assert row["auroc"] == pytest.approx(a["auroc"] - b["auroc"])
+    assert row["recall_at_5pct"] == pytest.approx(a["recall_at_5pct"] - b["recall_at_5pct"])
+    assert row["auroc_ci_lower"] < row["auroc"] < row["auroc_ci_upper"]
+
+
+def test_summary_explains_metrics(tmp_path, monkeypatch):
+    from rcm.pipeline import report
+    monkeypatch.chdir(tmp_path)
+    report.run({"results": "results"})
+    text = (tmp_path / "results" / "SUMMARY.md").read_text()
+    for term in ("Recall@k%", "APFD", "AUROC", "Average precision", "bootstrap", "Permutation p", "Negative flip"):
+        assert term in text

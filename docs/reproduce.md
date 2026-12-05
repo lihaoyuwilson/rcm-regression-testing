@@ -12,7 +12,7 @@ python -m rcm.pipeline all               # everything except CIFAR-100
 python -m rcm.pipeline cifar100 rq3 report   # optional: RQ3 generalization (Leo's CIFAR-100)
 ```
 
-`bash scripts/reproduce.sh` (add `cifar100` to include it) runs the same commands. Results go to `results/pipeline/`; `SUMMARY.md` collects every section and `environment.json` records the commit, library versions and GPU.
+`bash scripts/reproduce.sh` (add `cifar100` to include it) runs the same commands. Results go to `results/pipeline/`; `SUMMARY.md` explains every method and metric, then collects every section and `environment.json` records the commit, library versions and GPU.
 
 ## Stages
 
@@ -27,7 +27,7 @@ Run `python -m rcm.pipeline <stage> [<stage> ...]`. `all` runs them in this orde
 | `evaluate` | CPU | `<run>/rankings.csv`: every method x metric for each finished run. Fails if runs do not share one old-class test set and V0 predictions |
 | `rq1` | CPU (diagnosis loads V0) | `results/pipeline/rq1/`; `--no-supplementary` skips the budget/ablation/mechanism/diagnosis analyses |
 | `rq2` | CPU | `results/pipeline/rq2/` |
-| `rq3` | CPU | `results/pipeline/rq3/`: update conditions, plus `robustness/` (paired method differences over all runs) and, once `cifar100` has run, the CIFAR-100 section |
+| `rq3` | CPU | `results/pipeline/rq3/`: update conditions, paired bootstrap 95% CIs for every run (`bootstrap_ci.csv`), plus `robustness/` (paired method differences over all runs) and, once `cifar100` has run, the CIFAR-100 section |
 | `cifar100` | GPU | `results/pipeline/rq3/generalization_cifar100/`, from `cifar100_feasibility/` for seeds 0, 1, 2 (install `cifar100_feasibility/requirements.txt` first) |
 | `report` | CPU | `results/pipeline/SUMMARY.md`, `environment.json` |
 

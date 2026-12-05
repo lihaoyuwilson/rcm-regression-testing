@@ -21,7 +21,8 @@ KEYS = ("recall_at_1pct", "recall_at_5pct", "recall_at_10pct", "recall_at_20pct"
 
 
 def describe(run):
-    return f"seed {run.seed}, {run.incoming} classes, {run.replay_fraction:g} replay, {run.strategy}"
+    return (f"seed {run.seed}, {run.incoming} new classes, {100 * run.replay_fraction:g}% replay, "
+            f"{run.strategy.replace('_', ' ')}")
 
 
 def run(cfg, results):
