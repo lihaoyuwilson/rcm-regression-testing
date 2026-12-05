@@ -1,0 +1,95 @@
+{
+  "_comment": "Every experiment in the project. python -m rcm.pipeline <stage> reads this file.",
+  "data": {
+    "years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "raw_csv": "data/raw/cve.csv",
+    "prepared_dir": "data/processed/cve_25_22",
+    "old_classes": 25,
+    "incoming_classes": 22,
+    "split_seed": 42,
+    "cwe_xml": "data/raw/cwec.xml"
+  },
+  "outputs": "outputs",
+  "results": "results/pipeline",
+  "v0": {
+    "seed": 42,
+    "epochs": 3
+  },
+  "training": {
+    "batch_size": 8,
+    "grad_accum": 2,
+    "learning_rate": 2e-05,
+    "max_length": 256,
+    "precision": "fp32"
+  },
+  "strategies": {
+    "replay_continuation": {
+      "init": "v0",
+      "replay_fraction": 0.05,
+      "epochs": 3
+    },
+    "full_data_continuation": {
+      "init": "v0",
+      "replay_fraction": 1.0,
+      "epochs": 3
+    },
+    "fresh_training": {
+      "init": "pretrained",
+      "replay_fraction": 1.0,
+      "epochs": 10
+    }
+  },
+  "base": {
+    "seed": 42,
+    "incoming": 22,
+    "replay_fraction": 0.05,
+    "strategy": "replay_continuation"
+  },
+  "factors": {
+    "seed": [
+      0,
+      21,
+      42
+    ],
+    "replay_fraction": [
+      0.01,
+      0.025,
+      0.05,
+      0.1
+    ],
+    "incoming": [
+      3,
+      5,
+      8,
+      10,
+      15,
+      18,
+      22
+    ],
+    "strategy": [
+      "replay_continuation",
+      "full_data_continuation",
+      "fresh_training"
+    ]
+  },
+  "subset_seed": 42,
+  "evaluation": {
+    "budgets": [
+      1,
+      5,
+      10,
+      20,
+      50
+    ],
+    "headline_budget": 5,
+    "bootstrap": {
+      "replicates": 1000,
+      "seed": 3407
+    }
+  }
+}
