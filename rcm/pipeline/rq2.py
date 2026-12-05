@@ -659,6 +659,74 @@ def review_summary(d):
     return pd.DataFrame(rows)
 
 
+def write_readme(out):
+    """RQ2 summary in Markdown, built from the CSVs this stage wrote."""
+    out = Path(out)
+    meta = json.loads((out / "analysis_metadata.json").read_text())
+    chance = pd.read_csv(out / "rq2_chance_comparison.csv").set_index("Metric")
+    perm = pd.read_csv(out / "rq2_permutation_results.csv").set_index("Metric")
+    pct = lambda v: "n/a" if pd.isna(v) else f"{100 * v:.1f}%"
+    lines = ["# RQ2: where do flips go, and can V0 tell?", "",
+             f"Base run: {meta['eligible_samples']:,} old-class tests V0 got right, "
+             f"{meta['negative_flips']} negative flips: {meta['incoming_flips']} into incoming classes, "
+             f"{meta['historical_flips']} into other old classes. CWE {meta['cwe_version']} ({meta['cwe_date']}), "
+             f"View {meta['taxonomy_view']}; {meta['permutation_trials']:,} permutations.", "",
+             f"## Flips into incoming classes ({meta['incoming_flips']})", "",
+             "| Measure | Observed | Uniform | Frequency-weighted | Permutation mean (95% null) | Enrichment | p |",
+             "|---|---|---|---|---|---|---|"]
+    labels = {"Actual destination taxonomy agreement": "Destination related to the true CWE",
+              "Predicted culprit taxonomy agreement": "Predicted culprit related to the true CWE",
+              "Culprit Top-1 accuracy": "Predicted culprit = actual destination"}
+    for metric, label in labels.items():
+        c, r = chance.loc[metric], perm.loc[metric]
+        lines.append(f"| {label} | **{pct(r['Observed'])}** | {pct(c['Uniform chance'])} | "
+                     f"{pct(c['Frequency-weighted chance'])} | {pct(r['Permutation_mean'])} "
+                     f"({pct(r['Null_2.5_percentile'])}-{pct(r['Null_97.5_percentile'])}) | "
+                     f"{r['Enrichment']:.2f}x | {r['P_value']:.4f} |")
+    lines += ["", "Related = direct parent, child or sibling in the taxonomy. The predicted culprit is the incoming "
+              "class whose centroid is closest to the test in V0's embedding space.", ""]
+    path = out / "rq2_class_chance_summary.csv"
+    if path.is_file():
+        lines += ["## Dominant destination per old class", "",
+                  "| Classes | Matches | Uniform | Frequency-weighted | Permutation | Ratio to permutation | p |",
+                  "|---|---|---|---|---|---|---|"]
+        for _, r in pd.read_csv(path).iterrows():
+            lines.append(f"| {r['Group']} | **{int(r['Observed_matches'])}/{int(r['Classes'])} "
+                         f"({pct(r['Observed_rate'])})** | {pct(r['Uniform_expected_rate'])} | "
+                         f"{pct(r['Training_frequency_expected_rate'])} | {pct(r['Permutation_expected_rate'])} | "
+                         f"{r['Observed_to_permutation_ratio']:.2f}x | {r['Permutation_p']:.4f} |")
+        lines += ["", "Match: V0's most common predicted culprit for the class is among the most common actual "
+                  "incoming destinations of its flips.", ""]
+    triage = pd.read_csv(out / "rq2_triage_summary.csv")
+    stats = pd.read_csv(out / "rq2_triage_statistics.csv").iloc[0]
+    lines += [f"## High-RCM triage (top {100 * (1 - stats['quantile']):.0f}% RCM, threshold {stats['high_rcm_threshold']:.3f})", "",
+              "| Category | Flips | Share | Mean RCM | Destination related | Culprit related | Culprit correct |",
+              "|---|---|---|---|---|---|---|"]
+    order = ["High-RCM incoming flip", "Lower-RCM incoming flip", "Historical-class flip"]
+    for _, r in triage.set_index("Category").reindex(order).dropna(how="all").reset_index().iterrows():
+        lines.append(f"| {r['Category']} | {int(r['Count'])} | {pct(r['Share'])} | {r['Mean_RCM']:.3f} | "
+                     f"{pct(r['Actual_taxonomy_rate'])} | {pct(r['Predicted_taxonomy_rate'])} | {pct(r['Culprit_accuracy'])} |")
+    lines += ["", f"Flips into incoming classes have higher RCM than old-to-old flips: Mann-Whitney U = "
+              f"{stats['mann_whitney_u']:,.0f}, p = {stats['p_value']:.2g}, rank-biserial = "
+              f"{stats['rank_biserial_effect_size']:.2f}.", ""]
+    path = out / "review_summary.csv"
+    if path.is_file():
+        review = pd.read_csv(path).set_index("Category")
+        overall = review.loc["Overall"]
+        lines += ["## Manual review (Ariful's original export, 30 sampled flips, two reviewers)", "",
+                  "| Category | Cases | Both reviewers say the culprit clue is supported | Agreement | Cohen's kappa |",
+                  "|---|---|---|---|---|"]
+        for cat, r in review.iterrows():
+            kappa_value = "n/a" if pd.isna(r["Cohens_kappa_predicted"]) else f"{r['Cohens_kappa_predicted']:.2f}"
+            lines.append(f"| {cat} | {int(r['Sample_n'])} | {int(r['Both_reviewers_support'])} | "
+                         f"{pct(r['Agreement_rate'])} | {kappa_value} |")
+        lines += ["", f"Exploratory, text-only evidence: both reviewers supported the clue in "
+                  f"{int(overall['Both_reviewers_support'])} of {int(overall['Sample_n'])} cases.", ""]
+    lines += ["## Limitations", ""] + [f"- {item}" for item in meta["limitations"]] + [""]
+    (out / "README.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def run(cfg, results=None):
     base = cfg["base"]
     base_run = run_for(cfg, base["seed"], base["incoming"], base["replay_fraction"], base["strategy"])
@@ -676,3 +744,4 @@ def run(cfg, results=None):
     class_chance(reg, train, manifest, dominant, out)
     if REVIEW.is_file():
         review_summary(pd.read_csv(REVIEW)).to_csv(out / "review_summary.csv", index=False)
+    write_readme(out)

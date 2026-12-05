@@ -206,3 +206,17 @@ def test_rq1_report_on_fake_runs(finished):
     seeds = list(csv.DictReader((out / "seeds_summary.csv").open()))
     assert seeds and "0, 21, 42" in {r["all_seeds"] for r in seeds}
     assert (out / "seed42_discovery_curves.png").is_file()
+
+
+def test_rq2_readme_from_saved_tables(tmp_path):
+    pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    import shutil
+    from rcm.pipeline.rq2 import write_readme
+    src = config.Path("results/ariful_seed42")
+    for f in [*src.glob("*.csv"), src / "analysis_metadata.json", src / "followup" / "rq2_class_chance_summary.csv"]:
+        shutil.copy(f, tmp_path)
+    shutil.copy(src / "followup" / "rq2_review_summary.csv", tmp_path / "review_summary.csv")
+    write_readme(tmp_path)
+    text = (tmp_path / "README.md").read_text()
+    assert "**46.9%**" in text and "**10/25 (40.0%)**" in text and "| Overall | 30 | 2 |" in text
