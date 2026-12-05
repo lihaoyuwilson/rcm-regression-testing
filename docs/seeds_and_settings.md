@@ -21,21 +21,6 @@ Each update run changes one factor from the base run (seed 42, 22 incoming class
 
 Seeds 0 and 21 are Felix's original update seeds. The 3-class point and the two extra training strategies come from Sami's design, run with the same recipe and seed as everything else.
 
-## Sami's Colab suite (cross-check, not in main)
+## Earlier seeds (not part of the results)
 
-Before the pipeline was unified, Sami's controlled suite ran 3/5/8/22 incoming classes and the three strategies with update seeds 43, 44, 45, in bf16 with batch 32 on a CUDA GPU. Its code and notebooks are on branch `khalayli/final-ranking-robustness`. Because it uses a different precision and batch size, it is reported only as an independent cross-check:
-### Replication across both setups (22 incoming classes, 5% replay)
-
-From the from-scratch reproduction (Mac runs in fp32, Colab suite runs in bf16):
-
-| Update seed | Setup | Flips | Recall@5% RCM | Recall@5% Softmax |
-|---|---|---|---|---|
-| 0 | fp32, batch 16 | 956 | 42.1% | 34.9% |
-| 21 | fp32, batch 16 | 891 | 43.4% | 36.7% |
-| 42 | fp32, batch 16 | 867 | 44.2% | 36.3% |
-| 43 | bf16, batch 32 | 862 | 44.3% | 37.0% |
-| 44 | bf16, batch 32 | 872 | 42.4% | 36.9% |
-| 45 | bf16, batch 32 | 875 | 44.1% | 36.7% |
-| **Mean of 6** | | **887** | **43.4%** | **36.4%** |
-
-RCM finds more flips than Softmax at a 5% budget in all six runs, by about 7 percentage points on average. The precision and batch-size difference does not change that result.
+Before the pipeline was unified, Sami's controlled suite also ran update seeds 43, 44 and 45 in bf16 with batch 32 on Colab. Those conditions are reproduced here in the shared recipe (seeds 0, 21, 42 and the seed-42 factor runs), so the seed 43-45 runs are not reported. Their code stays on branch `khalayli/final-ranking-robustness`.

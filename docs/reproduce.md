@@ -54,7 +54,6 @@ Analyses that read saved predictions give identical numbers from identical input
 These came from the contributors' separate scripts, on earlier data downloads and settings. They show roughly what to expect, not targets to match.
 
 - Ariful, seed 42: APFD RCM 82.15% vs Softmax 87.84%; Recall@5% RCM 46.01% vs Softmax 37.91%; RQ2 exact-culprit Top-1 46.90% vs 6.60% permutation null.
-- Sami's suite, 22 classes with replay, seeds 43-45 (bf16): Recall@5% RCM about 45-47% vs Softmax about 35-37%.
 - Felix: Kendall tau-b 0.60 between mean pre-update RCM and flip rate across five incoming-class candidates.
 
 ## Not covered
