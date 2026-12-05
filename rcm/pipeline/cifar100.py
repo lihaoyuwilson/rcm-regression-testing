@@ -1,7 +1,7 @@
 """Generalization: Leo's CIFAR-100 experiment (ResNet-18, 90 -> 100 classes).
 
 A different domain and model, so it keeps its own code in cifar100_feasibility/.
-This stage runs its phases for seeds 0, 1, 2 with the current Python and copies
+This stage runs its phases for seeds 0, 1, 2 (skipping finished seeds) with the current Python and copies
 the summary and per-seed results into results/.
 """
 from __future__ import annotations
@@ -17,6 +17,9 @@ SEEDS = (0, 1, 2)
 
 def run(cfg, seeds=SEEDS):
     for seed in seeds:
+        if (ROOT / "outputs" / f"seed_{seed}" / "results.json").is_file():
+            print(f"CIFAR-100 seed {seed} already finished.")
+            continue
         for script in ("train_base.py", "update.py", "extract.py", "analyze.py"):
             extra = ["--track_epochs"] if script == "update.py" else []
             subprocess.run([sys.executable, f"src/{script}", "--seed", str(seed), *extra], cwd=ROOT, check=True)
