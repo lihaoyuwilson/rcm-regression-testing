@@ -1,0 +1,6 @@
+# Enough to run the tests and the evaluation/report stages on finished runs (no GPU).
+numpy>=2.0,<3
+pandas>=2.2,<3
+scipy>=1.10
+matplotlib>=3.7
+pytest>=8,<10

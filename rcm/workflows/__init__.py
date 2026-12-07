@@ -1,1 +1,1 @@
-"""Internal stage implementations: use the documented scripts.* entry points."""
+"""Single training and scoring steps. Run everything through python -m rcm.pipeline."""

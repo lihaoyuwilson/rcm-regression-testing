@@ -1,0 +1,53 @@
+# Single config for the embedding-guided regression-prediction feasibility test.
+# See /home/singouini/Downloads/plan.md for the experimental design this encodes.
+
+seeds: [0]          # run_all.sh overrides this to [0, 1, 2] for the final run
+
+data:
+  root: ./data       # CIFAR-100 download/cache location
+  num_workers: 4
+
+split:
+  heldout_strategy: lowest_fine_per_superclass
+  heldout_superclasses: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+replay:
+  replay_ratio: 0.05
+
+model:
+  arch: resnet18_cifar
+
+base_train:
+  lr: 0.1
+  momentum: 0.9
+  weight_decay: 5.0e-4
+  epochs: 50
+  batch_size: 128
+
+update_train:
+  lr: 0.01
+  momentum: 0.9
+  weight_decay: 5.0e-4
+  epochs: 20
+  batch_size: 128
+
+clip:
+  model_name: ViT-B-32
+  pretrained: laion2b_s34b_b79k
+  fallback_pretrained: openai
+
+analysis:
+  n_bootstrap: 1000
+  cv_folds: 5
+  recall_at_k_percents: [1, 2, 5, 10, 20, 30, 50]
+  n_random_rankings: 20
+
+quick:
+  base_epochs: 1
+  update_epochs: 1
+  max_train_per_class: 20
+  max_test_per_class: 10
+  n_bootstrap: 50
+  n_random_rankings: 3
+
+outputs_dir: outputs

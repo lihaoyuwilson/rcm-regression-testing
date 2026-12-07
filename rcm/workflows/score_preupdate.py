@@ -4,7 +4,7 @@ This script NEVER fine-tunes a model. It freezes the saved old classifier and
 uses ONLY training rows to estimate class centroids. The old held-out test rows
 are used solely for pre-update predictions and RCM risk scores.
 
-Run: python -m scripts.score_preupdate
+Run: python -m rcm.workflows.score_preupdate
 """
 from __future__ import annotations
 
@@ -133,6 +133,9 @@ def main():
     y = np.array([r["label"] for r in test_old])
     scores = score_rcm(z_test, y, old_c, np.arange(old_count), new_c,
                        np.arange(old_count, old_count + new_count))
+    # C for Extended RCM: similarity to the closest other old-class centroid.
+    from rcm.workflows.score_old_margin import old_margin_components
+    _, closest_old_sim, closest_old = old_margin_components(z_test, y, old_c)
     old_correct = old_predictions == y
     accuracy = float(old_correct.mean())
     f1 = macro_f1(y, old_predictions, range(old_count))
@@ -140,7 +143,8 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     out_csv = args.output_dir / "preupdate_scores.csv"
     fields = ["cve_id", "true_label", "old_prediction", "old_correct", "rcm",
-              "incoming_similarity", "own_similarity", "softmax_margin_risk", "predicted_culprit"]
+              "incoming_similarity", "own_similarity", "softmax_margin_risk", "predicted_culprit",
+              "closest_old_similarity", "closest_old_label", "old_margin"]
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
@@ -153,6 +157,9 @@ def main():
                 "own_similarity": float(scores["own_similarity"][i]),
                 "softmax_margin_risk": float(softmax_risk[i]),
                 "predicted_culprit": int(scores["predicted_culprit"][i]),
+                "closest_old_similarity": float(closest_old_sim[i]),
+                "closest_old_label": int(closest_old[i]),
+                "old_margin": float(closest_old_sim[i] - scores["own_similarity"][i]),
             })
     summary = {
         "model_dir": str(args.model_dir), "data_dir": str(args.data_dir),
