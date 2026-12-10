@@ -1,0 +1,5 @@
+Category,Sample_n,R1_Supported,R1_Not_supported,R1_Unclear,R1_Both_supported,R2_Supported,R2_Not_supported,R2_Unclear,R2_Both_supported,Both_reviewers_support,Both_reviewers_not_support,Both_reviewers_unclear,Disagreements,Agreement_rate,Cohens_kappa_predicted,Cohens_kappa_all_candidate_ratings
+High-RCM incoming flip,10,2,7,1,0,2,8,0,0,2,7,0,1,0.9,0.7500000000000001,0.7692307692307692
+Historical-class flip,10,0,10,0,0,0,10,0,0,0,10,0,0,1.0,,0.6666666666666667
+Lower-RCM incoming flip,10,0,7,3,0,0,10,0,0,0,7,0,3,0.7,0.0,0.7003745318352061
+Overall,30,2,24,4,0,2,28,0,0,2,24,0,4,0.8666666666666667,0.46428571428571425,0.7189097103918227

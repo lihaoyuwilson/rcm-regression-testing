@@ -539,7 +539,7 @@ def main():
     parser = argparse.ArgumentParser(description="Phase 5/6: analysis, plots, multi-seed summary.")
     parser.add_argument("--config", default=None)
     parser.add_argument("--aggregate", action="store_true", help="Phase 6: summarize all cfg['seeds'] into outputs/summary.md.")
-    parser.add_argument("--seeds", default=None, help="Comma-separated seed list, overrides config.yaml's `seeds:` (used by run_all.sh).")
+    parser.add_argument("--seeds", default=None, help="Comma-separated seed list, overrides config.yaml's `seeds:` (used by the pipeline stage).")
     add_quick_arg(parser)
     args = parser.parse_args()
 

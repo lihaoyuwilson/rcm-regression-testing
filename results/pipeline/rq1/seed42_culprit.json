@@ -1,0 +1,7 @@
+{
+  "negative_flips": 867,
+  "into_incoming_classes": 775,
+  "into_other_old_classes": 92,
+  "culprit_top1_matches": 383,
+  "culprit_top1_accuracy": 0.4941935483870968
+}

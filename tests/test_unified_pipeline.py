@@ -192,7 +192,7 @@ def test_manual_review_summary_matches_saved_table():
     pd = pytest.importorskip("pandas")
     pytest.importorskip("scipy")
     from rcm.pipeline.rq2 import REVIEW, review_summary
-    saved = pd.read_csv("results/ariful_seed42/followup/rq2_review_summary.csv")
+    saved = pd.read_csv("results/pipeline/rq2/review_summary.csv")
     pd.testing.assert_frame_equal(review_summary(pd.read_csv(REVIEW)), saved, check_dtype=False)
 
 
@@ -217,13 +217,11 @@ def test_rq2_readme_from_saved_tables(tmp_path):
     pytest.importorskip("scipy")
     import shutil
     from rcm.pipeline.rq2 import write_readme
-    src = config.Path("results/ariful_seed42")
-    for f in [*src.glob("*.csv"), src / "analysis_metadata.json", src / "followup" / "rq2_class_chance_summary.csv"]:
+    src = config.Path("results/pipeline/rq2")
+    for f in [*src.glob("*.csv"), src / "analysis_metadata.json"]:
         shutil.copy(f, tmp_path)
-    shutil.copy(src / "followup" / "rq2_review_summary.csv", tmp_path / "review_summary.csv")
     write_readme(tmp_path)
-    text = (tmp_path / "README.md").read_text()
-    assert "**46.9%**" in text and "**10/25 (40.0%)**" in text and "| Overall | 30 | 2 |" in text
+    assert (tmp_path / "README.md").read_text() == (src / "README.md").read_text()
 
 
 def test_rq1_supplementary_section(tmp_path):

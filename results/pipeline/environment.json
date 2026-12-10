@@ -1,0 +1,9 @@
+{
+  "python": "3.11.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "commit": "d82fcd14af0791ccdd55f6131bd7b9526f4671bf",
+  "torch": "2.15.0",
+  "transformers": "4.57.6",
+  "cuda": null,
+  "mps": true
+}

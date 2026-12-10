@@ -20,7 +20,3 @@ Each update run changes one factor from the base run (seed 42, 22 incoming class
 | CIFAR-100 generalization | 0, 1, 2 | separate model and data |
 
 Seeds 0 and 21 are Felix's original update seeds. The 3-class point and the two extra training strategies come from Sami's design, run with the same recipe and seed as everything else.
-
-## Earlier seeds (not part of the results)
-
-Before the pipeline was unified, Sami's controlled suite also ran update seeds 43, 44 and 45 in bf16 with batch 32 on Colab. Those conditions are reproduced here in the shared recipe (seeds 0, 21, 42 and the seed-42 factor runs), so the seed 43-45 runs are not reported. Their code stays on branch `khalayli/final-ranking-robustness`.

@@ -1,10 +1,10 @@
-"""Score the old-margin term C for the expanded RCM (RCM3) with the frozen V0.
+"""Score the old-margin term C for Extended RCM with the frozen V0.
 
 C is each old test's cosine similarity to the closest *other* old-class
 centroid. It depends only on V0, the old training data and the old test set,
 so one file serves every seed-42 update, including the incoming-class subsets.
 
-RCM3 = max(A - B, C - B) = max(RCM, old_margin), as in Sami's ranking variants.
+Extended RCM = max(A - B, C - B) = max(RCM, old_margin).
 
   python -m rcm.pipeline scores   (or python -m rcm.workflows.score_old_margin)
 """
