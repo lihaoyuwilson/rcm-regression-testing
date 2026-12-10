@@ -6,15 +6,14 @@ old model's own feature space) to the newly added classes predict which old
 test samples suffer a *negative flip* — beyond what the old model's softmax
 margin already predicts?
 
-See `/home/singouini/Downloads/plan.md` for the full experimental design and
-go/no-go criteria this implements.
+This code is driven by the shared pipeline: `python -m rcm.pipeline cifar100`
+(from the repository root) runs the phases below for seeds 0, 1, 2 and copies the
+results to `results/pipeline/rq3/generalization_cifar100/`.
 
 ## Setup
 
 ```bash
-cd regtest
-python3 -m venv venv
-venv/bin/pip install -r requirements.txt
+python -m pip install -r cifar100_feasibility/requirements.txt
 ```
 
 Requires a CUDA GPU for full-scale runs; `--quick` works on CPU.
@@ -24,18 +23,17 @@ CIFAR-100 (~170MB) downloads automatically into `./data/` on first run.
 ## Running
 
 ```bash
-bash run_all.sh --quick   # smoke test: 1 seed, ~1 epoch each phase, small data subset, <5 min
-bash run_all.sh           # full run: seeds 0, 1, 2; 50 base epochs; 20 update epochs
+python -m rcm.pipeline cifar100   # from the repository root: seeds 0, 1, 2, skipping finished seeds
 ```
 
-Or run a single phase/seed directly, e.g.:
+Or run a single phase/seed directly from this folder, e.g.:
 
 ```bash
-venv/bin/python src/train_base.py --seed 0          # Phase 2
-venv/bin/python src/update.py --seed 0 --track_epochs  # Phase 3 (+ RQ2 margin tracking)
-venv/bin/python src/extract.py --seed 0             # Phase 4
-venv/bin/python src/analyze.py --seed 0             # Phase 5
-venv/bin/python src/analyze.py --aggregate --seeds 0,1,2  # Phase 6
+python src/train_base.py --seed 0          # Phase 2
+python src/update.py --seed 0 --track_epochs  # Phase 3 (+ RQ2 margin tracking)
+python src/extract.py --seed 0             # Phase 4
+python src/analyze.py --seed 0             # Phase 5
+python src/analyze.py --aggregate --seeds 0,1,2  # Phase 6
 ```
 
 Every script accepts `--quick`. All intermediate artifacts are cached under
@@ -49,7 +47,7 @@ Every script accepts `--quick`. All intermediate artifacts are cached under
 | 3: update training (20 epochs) | ~5-10 min | <1 min |
 | 4: extraction (ResNet + CLIP embeddings) | ~2-3 min | <1 min |
 | 5: analysis (bootstrap, CV, figures) | ~1-2 min | <1 min |
-| Full `run_all.sh` (3 seeds) | ~1.5-2 hours | <5 min (1 seed) |
+| Full stage (3 seeds) | ~1.5-2 hours | <5 min (1 seed) |
 
 ## Outputs
 
@@ -73,9 +71,6 @@ outputs/
 - If CLIP (`open_clip_torch`, laion2b_s34b_b79k) fails to download, it falls
   back to the `openai` pretrained weights. If both fail, see plan.md section 6
   (DINOv2 ViT-S/14 fallback) — not implemented here, left as a manual lever.
-- Phase 7 (`corruptions.py`, domain-incremental check) is optional; run with
-  `venv/bin/python src/corruptions.py --seed 0` after Phase 4 has produced
-  `artifacts.npz`. Not wired into `run_all.sh`.
 - `clip_sim_new` is computed in `analyze.py`'s `compute_predictors()` but excluded from every
   evaluation (AUROC/AP, incremental value, prioritization, figures, go/no-go) — the code is kept
   for provenance, just not reported. `clip_relmargin` is unaffected.

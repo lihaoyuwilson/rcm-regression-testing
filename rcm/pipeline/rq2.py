@@ -627,8 +627,8 @@ def class_chance(reg, train, manifest, dominant_reference, output, seed=3407, tr
     return pd.DataFrame(summary)
 
 
-# Manual diagnostic review (Md Ariful Hossain): ratings live in results/ariful_seed42/followup/.
-REVIEW = Path("results/ariful_seed42/followup/rq2_review_results.csv")
+# Manual diagnostic review (Md Ariful Hossain): two reviewers' ratings of 30 sampled flips.
+REVIEW = Path("data/manual_review/rq2_review_results.csv")
 
 
 def kappa(a,b):
@@ -713,7 +713,7 @@ def write_readme(out):
     if path.is_file():
         review = pd.read_csv(path).set_index("Category")
         overall = review.loc["Overall"]
-        lines += ["## Manual review (Ariful's original export, 30 sampled flips, two reviewers)", "",
+        lines += ["## Manual review (30 sampled flips, two reviewers)", "",
                   "| Category | Cases | Both reviewers say the culprit clue is supported | Agreement | Cohen's kappa |",
                   "|---|---|---|---|---|"]
         for cat, r in review.iterrows():

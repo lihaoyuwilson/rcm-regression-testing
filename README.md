@@ -93,7 +93,7 @@ rcm/
   workflows/               # single training and scoring steps the pipeline calls
   scoring.py data.py nvd.py update_data.py evaluation.py analysis.py
 cifar100_feasibility/      # Leo's CIFAR-100 code (run by the cifar100 stage)
-results/ariful_seed42/     # Ariful's original seed-42 RQ1/RQ2 export and the manual review ratings
+data/manual_review/        # the two reviewers' RQ2 ratings (input to the rq2 stage)
 tests/
 ```
 
@@ -108,11 +108,11 @@ The research questions, the RCM method, the experiment design and each analysis 
 | Contributor | Contribution | Now in |
 |---|---|---|
 | Haoyu Li | RCM method, data preparation, V0 and update training, scoring, RQ1 ranking and supplementary analyses | `rcm/`, `rcm/workflows/`, `rcm/pipeline/rq1.py` |
-| Md Ariful Hossain | RQ1 APFD, RQ2 taxonomy, culprit, dominant-destination and chance analyses, manual diagnostic review | `rcm/pipeline/rq2.py`, APFD in `metrics.py`, `results/ariful_seed42/` |
+| Md Ariful Hossain | RQ1 APFD, RQ2 taxonomy, culprit, dominant-destination and chance analyses, manual diagnostic review | `rcm/pipeline/rq2.py`, APFD in `metrics.py`, `data/manual_review/` |
 | Felix | RQ3 seed, replay-fraction and incoming-class sweeps (seeds 0/21/42, subset sampling) | `rcm/pipeline/config.py`, `rq3.py` |
 | Sami | Training-strategy comparison, 3-class point, Extended RCM, hybrid rankings, ranking robustness | `strategies` in the config, `methods.py`, `robustness.py`, `rcm/workflows/score_old_margin.py` |
 | Leo | CIFAR-100 generalization experiment (added unchanged and committed under his name) | `cifar100_feasibility/`, `rcm/pipeline/cifar100.py` |
 
-Each contributor first wrote their analysis as separate scripts, with their own seeds and settings. To present one consistent experiment, those analyses were rewritten into the single pipeline above, with one config, one training recipe, one set of method names and one metrics module. The original scripts are kept in git history, not in `main`: Felix's sweeps on branch `felix`, Ariful's analysis on `ariful-rq2-analysis`, and Sami's controlled experiment suite, Colab notebooks and diagnostics on `khalayli/final-ranking-robustness` (Sami's suite also ran seeds 43-45 in bf16 on Colab; the pipeline reproduces those conditions in the shared recipe, so those runs are not reported).
+Each contributor first wrote their analysis as separate scripts, with their own seeds and settings. To present one consistent experiment, those analyses were rewritten into the single pipeline above, with one config, one training recipe, one set of method names and one metrics module. The original scripts are kept in git history, not in `main`: Felix's sweeps on branch `felix`, Ariful's analysis on `ariful-rq2-analysis`, and Sami's experiment suite on `khalayli/final-ranking-robustness`.
 
 Claude (an AI assistant), directed by the project lead, acted only as the **integrator and organizer**. It merged the contributors' branches, resolved conflicts, ported their analyses into the shared pipeline without changing their definitions (and checked that the ported code reproduces their numbers), wrote the reproduction runbook and tests, and ran the reproduction. Commits it made carry a `Co-Authored-By: Claude` trailer, so its changes can be told apart from the team's in `git log`.

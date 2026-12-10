@@ -1,7 +1,6 @@
 # Single config for the embedding-guided regression-prediction feasibility test.
-# See /home/singouini/Downloads/plan.md for the experimental design this encodes.
 
-seeds: [0]          # run_all.sh overrides this to [0, 1, 2] for the final run
+seeds: [0]          # the pipeline stage passes --seeds 0,1,2
 
 data:
   root: ./data       # CIFAR-100 download/cache location
