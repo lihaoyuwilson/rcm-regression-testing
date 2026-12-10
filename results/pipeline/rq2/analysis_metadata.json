@@ -1,0 +1,24 @@
+{
+  "eligible_samples": 10329,
+  "negative_flips": 867,
+  "old_test_samples": 11338,
+  "incoming_flips": 775,
+  "historical_flips": 92,
+  "old_classes": 25,
+  "incoming_classes": 22,
+  "cwe_version": "5.0",
+  "cwe_date": "2026-10-28",
+  "cwe_sha256": "47165a9593def89c69b9ef50c34d99ac68db55df8373613e85e9cc9ceecefb1d",
+  "taxonomy_view": 1000,
+  "permutation_trials": 10000,
+  "permutation_seed": 42,
+  "high_rcm_quantile": 0.9,
+  "high_rcm_threshold": -0.1252861277701514,
+  "limitations": [
+    "Single observed update; no causal or cross-update inference",
+    "Taxonomy agreement is structural, not manual semantic validation",
+    "Dominant destination uses pre-update votes, not centroid-to-centroid similarity",
+    "High-risk threshold is exploratory; permutation assumes exchangeability",
+    "Ranking metrics (APFD, recall) are reported with RQ1"
+  ]
+}

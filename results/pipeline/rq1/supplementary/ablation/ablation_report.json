@@ -1,0 +1,367 @@
+{
+  "experiment": "evaluation-only CWE exclusions",
+  "input_regressions": "outputs/update_seed42/old_test_regressions.csv",
+  "bootstrap": {
+    "replicates": 500,
+    "seed": 3407,
+    "resample_unit": "eligible CVE test row, paired between methods",
+    "interval": "2.5th and 97.5th percentiles of resampled metric differences"
+  },
+  "conditions": {
+    "all_classes": {
+      "population": {
+        "excluded_cwes": [],
+        "eligible_tests": 10329,
+        "negative_flips": 867
+      },
+      "metrics": {
+        "rcm": {
+          "eligible_tests": 10329,
+          "negative_flips": 867,
+          "flip_prevalence": 0.08393842579146094,
+          "auroc": 0.8626424595973892,
+          "average_precision": 0.6005551276380028,
+          "discovery_auc": 0.8322028224136409,
+          "tests_for_80pct_flip_recall": 2480,
+          "budget_for_80pct_flip_recall": 0.24010068738503243,
+          "recall_at_5pct": 0.4417531718569781,
+          "precision_at_5pct": 0.7408123791102514,
+          "flips_found_at_5pct": 383,
+          "recall_at_10pct": 0.6309111880046137,
+          "precision_at_10pct": 0.5295256534365924,
+          "flips_found_at_10pct": 547
+        },
+        "softmax": {
+          "eligible_tests": 10329,
+          "negative_flips": 867,
+          "flip_prevalence": 0.08393842579146094,
+          "auroc": 0.9308673411548214,
+          "average_precision": 0.5566192754921887,
+          "discovery_auc": 0.8947009589801194,
+          "tests_for_80pct_flip_recall": 1839,
+          "budget_for_80pct_flip_recall": 0.17804240487946557,
+          "recall_at_5pct": 0.3633217993079585,
+          "precision_at_5pct": 0.6092843326885881,
+          "flips_found_at_5pct": 315,
+          "recall_at_10pct": 0.6089965397923875,
+          "precision_at_10pct": 0.5111326234269119,
+          "flips_found_at_10pct": 528
+        },
+        "delta_rcm_minus_softmax": {
+          "auroc": -0.06822488155743223,
+          "average_precision": 0.04393585214581408,
+          "recall_at_5pct": 0.0784313725490196,
+          "recall_at_10pct": 0.021914648212226107,
+          "budget_for_80pct_flip_recall": 0.06205828250556686
+        }
+      },
+      "paired_bootstrap": {
+        "intervals": {
+          "auroc": {
+            "ci_lower": -0.08509941717005078,
+            "ci_upper": -0.051115099111996555,
+            "bootstrap_mean": -0.06828865216802382,
+            "replicates_used": 500
+          },
+          "average_precision": {
+            "ci_lower": 0.006163413621036466,
+            "ci_upper": 0.07999058976407766,
+            "bootstrap_mean": 0.043256947013250814,
+            "replicates_used": 500
+          },
+          "recall_at_5pct": {
+            "ci_lower": 0.048724406325913426,
+            "ci_upper": 0.10353257597045482,
+            "bootstrap_mean": 0.07482051946840142,
+            "replicates_used": 500
+          },
+          "recall_at_10pct": {
+            "ci_lower": -0.01886513591976774,
+            "ci_upper": 0.06291155552003844,
+            "bootstrap_mean": 0.02184606383322776,
+            "replicates_used": 500
+          },
+          "budget_for_80pct_flip_recall": {
+            "ci_lower": 0.008960209119953514,
+            "ci_upper": 0.251863684771033,
+            "bootstrap_mean": 0.06807338561332171,
+            "replicates_used": 500
+          }
+        },
+        "replicates_requested": 500,
+        "degenerate_resamples_skipped": 0,
+        "seed": 3407
+      }
+    },
+    "exclude_CWE-770": {
+      "population": {
+        "excluded_cwes": [
+          "CWE-770"
+        ],
+        "eligible_tests": 10227,
+        "negative_flips": 765
+      },
+      "metrics": {
+        "rcm": {
+          "eligible_tests": 10227,
+          "negative_flips": 765,
+          "flip_prevalence": 0.0748019947198592,
+          "auroc": 0.8459346847313575,
+          "average_precision": 0.5520462671311113,
+          "discovery_auc": 0.8200580802706663,
+          "tests_for_80pct_flip_recall": 3926,
+          "budget_for_80pct_flip_recall": 0.38388579251002247,
+          "recall_at_5pct": 0.44836601307189544,
+          "precision_at_5pct": 0.669921875,
+          "flips_found_at_5pct": 343,
+          "recall_at_10pct": 0.5973856209150327,
+          "precision_at_10pct": 0.4467253176930596,
+          "flips_found_at_10pct": 457
+        },
+        "softmax": {
+          "eligible_tests": 10227,
+          "negative_flips": 765,
+          "flip_prevalence": 0.0748019947198592,
+          "auroc": 0.9333411388933788,
+          "average_precision": 0.5557019090043567,
+          "discovery_auc": 0.9009262934012299,
+          "tests_for_80pct_flip_recall": 1677,
+          "budget_for_80pct_flip_recall": 0.16397770607216192,
+          "recall_at_5pct": 0.403921568627451,
+          "precision_at_5pct": 0.603515625,
+          "flips_found_at_5pct": 309,
+          "recall_at_10pct": 0.6535947712418301,
+          "precision_at_10pct": 0.4887585532746823,
+          "flips_found_at_10pct": 500
+        },
+        "delta_rcm_minus_softmax": {
+          "auroc": -0.08740645416202131,
+          "average_precision": -0.0036556418732454077,
+          "recall_at_5pct": 0.04444444444444445,
+          "recall_at_10pct": -0.05620915032679741,
+          "budget_for_80pct_flip_recall": 0.21990808643786056
+        }
+      },
+      "paired_bootstrap": {
+        "intervals": {
+          "auroc": {
+            "ci_lower": -0.10544522007928973,
+            "ci_upper": -0.06883404084180986,
+            "bootstrap_mean": -0.08657571119824849,
+            "replicates_used": 500
+          },
+          "average_precision": {
+            "ci_lower": -0.04274893212039562,
+            "ci_upper": 0.03935520862406723,
+            "bootstrap_mean": -0.0023064237217448893,
+            "replicates_used": 500
+          },
+          "recall_at_5pct": {
+            "ci_lower": 0.010785533438100207,
+            "ci_upper": 0.07423445009696734,
+            "bootstrap_mean": 0.0452683726984461,
+            "replicates_used": 500
+          },
+          "recall_at_10pct": {
+            "ci_lower": -0.09993319268635725,
+            "ci_upper": -0.01353249302803464,
+            "bootstrap_mean": -0.05558213816892595,
+            "replicates_used": 500
+          },
+          "budget_for_80pct_flip_recall": {
+            "ci_lower": 0.05488657475310454,
+            "ci_upper": 0.332746651021805,
+            "bootstrap_mean": 0.19558482448420847,
+            "replicates_used": 500
+          }
+        },
+        "replicates_requested": 500,
+        "degenerate_resamples_skipped": 0,
+        "seed": 3407
+      }
+    },
+    "exclude_CWE-787": {
+      "population": {
+        "excluded_cwes": [
+          "CWE-787"
+        ],
+        "eligible_tests": 9742,
+        "negative_flips": 739
+      },
+      "metrics": {
+        "rcm": {
+          "eligible_tests": 9742,
+          "negative_flips": 739,
+          "flip_prevalence": 0.07585711352904947,
+          "auroc": 0.8576859885976964,
+          "average_precision": 0.6176434579357786,
+          "discovery_auc": 0.8305529619528906,
+          "tests_for_80pct_flip_recall": 4160,
+          "budget_for_80pct_flip_recall": 0.4270170396222542,
+          "recall_at_5pct": 0.4952638700947226,
+          "precision_at_5pct": 0.75,
+          "flips_found_at_5pct": 366,
+          "recall_at_10pct": 0.6441136671177267,
+          "precision_at_10pct": 0.4882051282051282,
+          "flips_found_at_10pct": 476
+        },
+        "softmax": {
+          "eligible_tests": 9742,
+          "negative_flips": 739,
+          "flip_prevalence": 0.07585711352904947,
+          "auroc": 0.9381230162791925,
+          "average_precision": 0.5674180101473032,
+          "discovery_auc": 0.9048882688936122,
+          "tests_for_80pct_flip_recall": 1512,
+          "budget_for_80pct_flip_recall": 0.15520427017039623,
+          "recall_at_5pct": 0.39648173207036536,
+          "precision_at_5pct": 0.6004098360655737,
+          "flips_found_at_5pct": 293,
+          "recall_at_10pct": 0.6630581867388363,
+          "precision_at_10pct": 0.5025641025641026,
+          "flips_found_at_10pct": 490
+        },
+        "delta_rcm_minus_softmax": {
+          "auroc": -0.08043702768149608,
+          "average_precision": 0.050225447788475375,
+          "recall_at_5pct": 0.09878213802435726,
+          "recall_at_10pct": -0.018944519621109657,
+          "budget_for_80pct_flip_recall": 0.27181276945185795
+        }
+      },
+      "paired_bootstrap": {
+        "intervals": {
+          "auroc": {
+            "ci_lower": -0.09771710813562803,
+            "ci_upper": -0.06359321916556451,
+            "bootstrap_mean": -0.08034577588723599,
+            "replicates_used": 500
+          },
+          "average_precision": {
+            "ci_lower": 0.010976445411856526,
+            "ci_upper": 0.09239886321775302,
+            "bootstrap_mean": 0.05016538356450822,
+            "replicates_used": 500
+          },
+          "recall_at_5pct": {
+            "ci_lower": 0.05914151656129466,
+            "ci_upper": 0.12945638640762389,
+            "bootstrap_mean": 0.09581179717352589,
+            "replicates_used": 500
+          },
+          "recall_at_10pct": {
+            "ci_lower": -0.059052604414398906,
+            "ci_upper": 0.027204467552676883,
+            "bootstrap_mean": -0.017156615627687492,
+            "replicates_used": 500
+          },
+          "budget_for_80pct_flip_recall": {
+            "ci_lower": 0.0487964483678916,
+            "ci_upper": 0.32386060357216173,
+            "bootstrap_mean": 0.22769205501950318,
+            "replicates_used": 500
+          }
+        },
+        "replicates_requested": 500,
+        "degenerate_resamples_skipped": 0,
+        "seed": 3407
+      }
+    },
+    "exclude_both": {
+      "population": {
+        "excluded_cwes": [
+          "CWE-770",
+          "CWE-787"
+        ],
+        "eligible_tests": 9640,
+        "negative_flips": 637
+      },
+      "metrics": {
+        "rcm": {
+          "eligible_tests": 9640,
+          "negative_flips": 637,
+          "flip_prevalence": 0.06607883817427386,
+          "auroc": 0.8360520328911818,
+          "average_precision": 0.5554308604652402,
+          "discovery_auc": 0.8138461049916297,
+          "tests_for_80pct_flip_recall": 4567,
+          "budget_for_80pct_flip_recall": 0.4737551867219917,
+          "recall_at_5pct": 0.5007849293563579,
+          "precision_at_5pct": 0.6618257261410788,
+          "flips_found_at_5pct": 319,
+          "recall_at_10pct": 0.6075353218210361,
+          "precision_at_10pct": 0.40145228215767637,
+          "flips_found_at_10pct": 387
+        },
+        "softmax": {
+          "eligible_tests": 9640,
+          "negative_flips": 637,
+          "flip_prevalence": 0.06607883817427386,
+          "auroc": 0.9418739017920243,
+          "average_precision": 0.5723235958328943,
+          "discovery_auc": 0.9126753877420741,
+          "tests_for_80pct_flip_recall": 1254,
+          "budget_for_80pct_flip_recall": 0.13008298755186723,
+          "recall_at_5pct": 0.4474097331240188,
+          "precision_at_5pct": 0.5912863070539419,
+          "flips_found_at_5pct": 285,
+          "recall_at_10pct": 0.7268445839874411,
+          "precision_at_10pct": 0.4802904564315353,
+          "flips_found_at_10pct": 463
+        },
+        "delta_rcm_minus_softmax": {
+          "auroc": -0.10582186890084255,
+          "average_precision": -0.01689273536765412,
+          "recall_at_5pct": 0.05337519623233905,
+          "recall_at_10pct": -0.11930926216640503,
+          "budget_for_80pct_flip_recall": 0.3436721991701245
+        }
+      },
+      "paired_bootstrap": {
+        "intervals": {
+          "auroc": {
+            "ci_lower": -0.12546438031818447,
+            "ci_upper": -0.08657688856028715,
+            "bootstrap_mean": -0.10548181348509875,
+            "replicates_used": 500
+          },
+          "average_precision": {
+            "ci_lower": -0.05715107751571183,
+            "ci_upper": 0.026039180446587765,
+            "bootstrap_mean": -0.015442277276456333,
+            "replicates_used": 500
+          },
+          "recall_at_5pct": {
+            "ci_lower": 0.020055182564500715,
+            "ci_upper": 0.08489698890649759,
+            "bootstrap_mean": 0.05223110024031288,
+            "replicates_used": 500
+          },
+          "recall_at_10pct": {
+            "ci_lower": -0.16018203089280755,
+            "ci_upper": -0.07467007840754837,
+            "bootstrap_mean": -0.11747746431226753,
+            "replicates_used": 500
+          },
+          "budget_for_80pct_flip_recall": {
+            "ci_lower": 0.2903137966804979,
+            "ci_upper": 0.36620850622406637,
+            "bootstrap_mean": 0.3394307053941909,
+            "replicates_used": 500
+          }
+        },
+        "replicates_requested": 500,
+        "degenerate_resamples_skipped": 0,
+        "seed": 3407
+      }
+    }
+  },
+  "interpretation_limits": [
+    "Exclusions change the test population and prevalence, not the training or update.",
+    "Rankings are recomputed only among remaining eligible examples; no RCM scores are recomputed.",
+    "These are exploratory post-hoc ablations, not an unbiased validation of a chosen class subset.",
+    "CIs quantify test-row uncertainty for this specific update; they do not show generalization across model seeds or updates.",
+    "CVE descriptions may be correlated or near-duplicate, so naive row bootstrap may understate uncertainty.",
+    "For Budget@80%, negative delta favors RCM; for AUROC/AP/Recall, positive delta favors RCM."
+  ]
+}

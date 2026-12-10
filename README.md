@@ -94,6 +94,7 @@ rcm/
   scoring.py data.py nvd.py update_data.py evaluation.py analysis.py
 cifar100_feasibility/      # Leo's CIFAR-100 code (run by the cifar100 stage)
 data/manual_review/        # the two reviewers' RQ2 ratings (input to the rq2 stage)
+results/pipeline/          # the committed results of python -m rcm.pipeline all (SUMMARY.md, rq1, rq2, rq3)
 tests/
 ```
 

@@ -1,0 +1,61 @@
+{
+  "dataset": "CVE-to-CWE 25\u219247, seed 42",
+  "incoming_train_class_counts": {
+    "25": 580,
+    "26": 576,
+    "27": 567,
+    "28": 512,
+    "29": 509,
+    "30": 482,
+    "31": 459,
+    "32": 452,
+    "33": 427,
+    "34": 409,
+    "35": 362,
+    "36": 357,
+    "37": 340,
+    "38": 333,
+    "39": 315,
+    "40": 309,
+    "41": 286,
+    "42": 255,
+    "43": 243,
+    "44": 235,
+    "45": 221,
+    "46": 217
+  },
+  "training_prior_top3_classes": [
+    "CWE-306",
+    "CWE-98",
+    "CWE-400"
+  ],
+  "destination_evaluation": {
+    "n_incoming_destination_flips": 775,
+    "rcm_top1_matches": 383,
+    "rcm_top1_accuracy": 0.4941935483870968,
+    "rcm_topk_matches": 594,
+    "rcm_topk_accuracy": 0.7664516129032258,
+    "k": 3,
+    "training_frequency_top1_accuracy": 0.1664516129032258,
+    "training_frequency_topk_accuracy": 0.3574193548387097,
+    "uniform_random_expected_top1": 0.045454545454545456,
+    "uniform_random_expected_topk": 0.13636363636363635,
+    "warning": "Destination agreement is not evidence of causal attribution."
+  },
+  "class_risk_correlation": {
+    "n_old_classes": 25,
+    "spearman_rho": 0.6646153846153847,
+    "spearman_pvalue": 0.00029026526480717315,
+    "kendall_tau": 0.4866666666666665,
+    "kendall_pvalue": 0.0004534508545343273,
+    "note": "Exploratory 25-class association, not an independent-update validation."
+  },
+  "rcm_missed_flips_at_global_10pct": 320,
+  "interpretation_limits": [
+    "Top-1 RCM culprit and nearest incoming centroid are the same algorithm; do not present them as independent baselines.",
+    "Class-frequency baselines use incoming TRAINING counts, not test destinations.",
+    "A wrong prediction destination is not proof of a root cause.",
+    "These statistics involve one update; replication is still required.",
+    "The 10% review examples are chosen after observing outcomes, for diagnostics only."
+  ]
+}
